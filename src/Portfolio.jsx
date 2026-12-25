@@ -1485,7 +1485,7 @@ function Work() {
 const EXPERIENCE = [
   {
     place: "Stilt Connect", role: "Founding Designer", when: "April 2026 – Present",
-    type: "Full-time", location: "Ahmedabad · On-site", logo: "/company-logos/stilt.png",
+    type: "Full-time", location: "Ahmedabad · On-site", logo: "/company-logos/stilt.svg",
     points: [
       "Built a multi-layered design system with shared typography, spacing and component foundations.",
       "Defined the information architecture and style taxonomy across app and web experiences.",
