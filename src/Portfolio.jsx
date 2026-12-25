@@ -1195,12 +1195,12 @@ function About() {
         alignItems: "center",
         justifyContent: "center",
         gap: narrow ? "clamp(28px, 5vw, 48px)" : "clamp(28px, 4vw, 56px)",
-        padding: narrow
-          ? (isPhone ? "80px 22px 60px" : "96px 40px 64px")
-          : "clamp(80px, 10vh, 120px) clamp(24px, 4vw, 48px)",
-        paddingLeft: narrow ? undefined : "max(clamp(24px, 6vw, 72px), calc((100vw - 1080px) / 2 + clamp(24px, 6vw, 72px)))",
+        paddingTop: narrow ? (isPhone ? 80 : 96) : "clamp(80px, 10vh, 120px)",
+        paddingBottom: narrow ? (isPhone ? 60 : 64) : "clamp(80px, 10vh, 120px)",
+        paddingRight: narrow ? (isPhone ? 22 : 40) : "clamp(24px, 4vw, 48px)",
+        paddingLeft: narrow ? (isPhone ? 22 : 40) : "max(clamp(24px, 6vw, 72px), calc((100vw - 1080px) / 2 + clamp(24px, 6vw, 72px)))",
       }}>
-        <div style={{ maxWidth: narrow ? 560 : 440, width: "100%", textAlign: "left", flexShrink: 0 }}>
+        <div style={{ maxWidth: isPhone ? SHELL.maxWidth : narrow ? 560 : 440, width: isPhone ? "calc(100% + 44px)" : "100%", padding: isPhone ? SHELL.padding : 0, boxSizing: "border-box", textAlign: "left", flexShrink: 0 }}>
           <Typer
             text="about me"
             as="h2"
@@ -1278,19 +1278,17 @@ function About() {
 const DRIVERBEN_STILL = "/driverben-still.jpg";
 
 const PROJECTS = [
-  { n: "01", title: "driver ben", href: "/driverben", meta: "Research film · Speculative", year: "2024",
-    blurb: "A Hindi diary film about women training to become drivers.",
-    wash: BLUSH, cover: { src: DRIVERBEN_STILL, alt: "Hands opening the diary from the film on a floral bedsheet." } },
+  { n: "01", title: "stilt", meta: "UI/UX · Product design", year: "2026", status: "launching soon",
+    website: "https://stiltconnect.com" },
   { n: "02", title: "untangling the knots", href: "/laundry", meta: "Systems design · Gigamap", year: "2025",
     blurb: "A hostel laundry system, mapped to its roots and rebuilt around RFID.",
     wash: "#EDEFF6", cover: { src: "/laundry-systemmap.jpg", alt: "The hand drawn system map of the hostel laundry." } },
   { n: "03", title: "tapin", href: "/tapin", meta: "UI/UX · Product design", year: "2025",
     blurb: "Getting every student to contribute in group projects.",
     wash: "#EEF1DF", cover: { personas: true } },
-  { n: "04", title: "stilt", meta: "UI/UX · Product design", year: "2026", status: "launching september 2026",
-    blurb: "A product built end to end. The case study goes live once it ships." },
-  { n: "05", title: "borderplus", meta: "UI/UX · Product design", year: "2025", status: "under nda",
-    blurb: "The details stay off the site, but I'm happy to talk about it in conversation." },
+  { n: "04", title: "driver ben", href: "/driverben", meta: "Research film · Speculative", year: "2024",
+    blurb: "A Hindi diary film about women training to become drivers.",
+    wash: BLUSH, cover: { src: DRIVERBEN_STILL, alt: "Hands opening the diary from the film on a floral bedsheet." } },
 ];
 
 const TAPIN_VOICES = [
@@ -1426,7 +1424,12 @@ function ProjectRow({ p, last, stacked, canHover, onHover }) {
           )}
         </div>
         <p style={{ fontFamily: BODY, fontWeight: 300, fontSize: "clamp(14px, 1.5vw, 16px)", lineHeight: 1.7, color: MUTED, margin: "12px 0 0", maxWidth: 520 }}>
-          {p.blurb}
+          {p.website ? (
+            <>
+              If you want to know a little bit more about Stilt, <a href="#contact" style={{ color: DEEP, textDecoration: "underline", textUnderlineOffset: 3 }}>let&apos;s have a conversation.</a>{" "}
+              Until then, you can take a look at <a href={p.website} target="_blank" rel="noopener noreferrer" style={{ color: DEEP, textDecoration: "underline", textUnderlineOffset: 3 }}>this website.</a>
+            </>
+          ) : p.blurb}
         </p>
         {!canHover && p.cover ? (
           <div style={{ display: "grid", gridTemplateRows: centred ? "1fr" : "0fr", transition: "grid-template-rows 520ms cubic-bezier(.2,.8,.2,1)" }}>
