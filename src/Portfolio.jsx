@@ -1482,15 +1482,43 @@ function Work() {
 
 /* ========================= EXPERIENCE ========================= */
 
-// Stealth's points are still to come; an empty `what` simply shows no line.
 const EXPERIENCE = [
-  { place: "Stealth", role: "UX/UI Design Intern", when: "July 2025 – present", what: "" },
-  { place: "MixedWash", role: "Product Design Intern", when: "December 2024 – January 2025",
-    what: "Designed the home screen, onboarding flow and order detail screen from scratch, working with stakeholders to keep the designs aligned with business goals." },
+  {
+    place: "Stilt Connect", role: "Founding Designer", when: "April 2026 – Present",
+    type: "Full-time", location: "Ahmedabad · On-site", logo: "/company-logos/stilt.png",
+    points: [
+      "Built a multi-layered design system with shared typography, spacing and component foundations.",
+      "Defined the information architecture and style taxonomy across app and web experiences.",
+      "Led end-to-end design for the initial release, from product requirements and user flows to wireframes and high-fidelity interfaces.",
+      "Designed in-app motion and micro-interactions using Lottie and Rive.",
+      "Conducted competitive research and user validation interviews to shape core product features.",
+      "Worked closely with the founding team to turn early product ideas into cohesive, functional experiences.",
+    ],
+  },
+  {
+    place: "Stealth – A Global Design Agency", role: "UX/UI Designer", when: "July 2025 – March 2026",
+    type: "Internship", location: "Remote", logo: "/company-logos/stealth.png",
+    points: [
+      "Designed data visualizations and pitch decks for Rilian, translating complex cybersecurity data into clear visuals for enterprise stakeholders.",
+      "Built and maintained design-system components for the Titan and Fastrack apps alongside a senior designer.",
+      "Redesigned BorderPlus user flows, adding gamification and Lottie animations to encourage engagement.",
+      "Created apparel mockups and social media creatives for Oddnoteven.",
+    ],
+  },
+  {
+    place: "MixedWash", role: "Product Designer", when: "December 2024 – January 2025",
+    type: "Internship", location: "India · Remote", logo: "/company-logos/mixedwash.png",
+    points: [
+      "Designed a laundry service app from scratch, including the home screen, onboarding and order details.",
+      "Conducted competitive analysis and built a design system focused on accessibility, efficiency and usability.",
+      "Collaborated with stakeholders to align the product experience with business goals.",
+    ],
+  },
 ];
 
 function Experience() {
-  const { isPhone } = useViewport();
+  const { isPhone, isTablet } = useViewport();
+  const stacked = isPhone || isTablet;
   return (
     <section id="experience" style={{ padding: "clamp(40px, 6vh, 70px) 0 clamp(60px, 10vh, 130px)", background: PAPER }}>
       <div style={{ ...SHELL, textAlign: "left" }}>
@@ -1502,16 +1530,33 @@ function Experience() {
         />
         <div style={{ marginTop: "clamp(28px, 4vw, 44px)", borderTop: "1px solid rgba(74,64,70,0.1)" }}>
           {EXPERIENCE.map((x) => (
-            <div key={x.place} style={{ display: "grid", gridTemplateColumns: isPhone ? "1fr" : "minmax(0, 1fr) auto", gap: isPhone ? "4px" : "6px 32px", padding: "clamp(22px, 3vw, 30px) 0", borderBottom: "1px solid rgba(74,64,70,0.1)" }}>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: "clamp(18px, 2vw, 22px)", color: INK }}>{x.place}</div>
-                <div style={{ fontFamily: BODY, fontWeight: 400, fontSize: 15, color: PINK, marginTop: 2 }}>{x.role}</div>
+            <article key={x.place} style={{
+              display: "grid", gridTemplateColumns: stacked ? "auto minmax(0, 1fr)" : "auto minmax(0, 1fr) auto",
+              columnGap: isPhone ? 12 : 20, rowGap: 8, alignItems: "start",
+              padding: "clamp(24px, 4vw, 38px) 0", borderBottom: "1px solid rgba(74,64,70,0.1)",
+            }}>
+              <img src={x.logo} alt="" width={isPhone ? 46 : 56} height={isPhone ? 46 : 56}
+                style={{ display: "block", borderRadius: 10, objectFit: "cover", gridColumn: 1, gridRow: 1 }} />
+              <div style={{ minWidth: 0, gridColumn: 2 }}>
+                <h3 style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: "clamp(18px, 2vw, 23px)", lineHeight: 1.3, color: INK, margin: 0 }}>{x.place}</h3>
+                <div style={{ fontFamily: BODY, fontWeight: 400, fontSize: 15, lineHeight: 1.55, color: PINK, marginTop: 3 }}>{x.role} <span style={{ color: MUTED, fontWeight: 300 }}>· {x.type}</span></div>
               </div>
-              <div style={{ fontFamily: BODY, fontWeight: 300, fontSize: 13.5, color: MUTED, whiteSpace: "nowrap", gridRow: isPhone ? "auto" : "1" , gridColumn: isPhone ? "auto" : "2" }}>{x.when}</div>
-              {x.what ? (
-                <p style={{ gridColumn: "1 / -1", fontFamily: BODY, fontWeight: 300, fontSize: "clamp(14.5px, 1.5vw, 16px)", lineHeight: 1.7, color: INK, margin: "8px 0 0", maxWidth: 640 }}>{x.what}</p>
-              ) : null}
-            </div>
+              <div style={{
+                gridColumn: stacked ? 2 : 3, gridRow: stacked ? "auto" : 1,
+                fontFamily: BODY, fontWeight: 300, fontSize: 13, lineHeight: 1.65,
+                color: MUTED, textAlign: stacked ? "left" : "right",
+              }}>
+                <div>{x.when}</div>
+                <div>{x.location}</div>
+              </div>
+              <ul style={{
+                gridColumn: stacked ? "1 / -1" : "2 / -1", listStyleType: "disc",
+                fontFamily: BODY, fontWeight: 300, fontSize: "clamp(14.5px, 1.5vw, 16px)",
+                lineHeight: 1.65, color: INK, margin: "8px 0 0", paddingLeft: 19, maxWidth: 780,
+              }}>
+                {x.points.map((point) => <li key={point} style={{ paddingLeft: 2, marginBottom: 6 }}>{point}</li>)}
+              </ul>
+            </article>
           ))}
         </div>
       </div>
