@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useCallback, useLayoutEffect } from "react";
-import { SocialIcons } from "./Socials";
+import { SocialIcons, SocialIcon } from "./Socials";
 import DriverBen from "./DriverBen";
 import Laundry from "./Laundry";
 import TapIn from "./TapIn";
@@ -762,12 +762,12 @@ function Nav() {
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        gap: 16,
+        gap: isPhone ? 8 : 16,
         pointerEvents: "none",
       }}
     >
-      <SocialIcons color={INK} hoverColor={PINK} size={isPhone ? 15 : 17} gap={isPhone ? 12 : 16} />
-      <div style={{ display: "flex", alignItems: "center", gap: isPhone ? 14 : 26, pointerEvents: "auto" }}>
+      <SocialIcons color={INK} hoverColor={PINK} size={isPhone ? 17 : 19} gap={isPhone ? 6 : 16} />
+      <div style={{ display: "flex", alignItems: "center", gap: isPhone ? 9 : 26, pointerEvents: "auto" }}>
         <NavItem label="gauri" target="hero" compact={isPhone} />
         <NavItem label="work" target="work" compact={isPhone} />
         <NavItem label="about" target="about" compact={isPhone} />
@@ -1536,8 +1536,9 @@ function FooterLink({ label, href }) {
       rel={href.startsWith("http") ? "noreferrer" : undefined}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
-      style={{ fontFamily: BODY, fontWeight: 300, fontSize: "clamp(14px, 1.6vw, 17px)", color: hover ? PINK : INK, textDecoration: "none", borderBottom: `1px solid ${hover ? PINK : "rgba(74,64,70,0.18)"}`, paddingBottom: 3, transition: "color 250ms ease, border-color 250ms ease" }}
+      style={{ display: "inline-flex", alignItems: "center", gap: 8, fontFamily: BODY, fontWeight: 300, fontSize: "clamp(14px, 1.6vw, 17px)", color: hover ? PINK : INK, textDecoration: "none", borderBottom: `1px solid ${hover ? PINK : "rgba(74,64,70,0.18)"}`, paddingBottom: 3, transition: "color 250ms ease, border-color 250ms ease" }}
     >
+      <SocialIcon name={label} size={21}/>
       {label}
     </a>
   );

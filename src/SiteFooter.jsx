@@ -1,3 +1,4 @@
+import { SocialIcon } from "./Socials";
 import { useState, useEffect, useRef } from "react";
 import { FOOTER_IMG } from "./footerImage";
 
@@ -430,8 +431,9 @@ function FooterLink({ label, href, accent }) {
       rel={href.startsWith("http") ? "noreferrer" : undefined}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
-      style={{ fontFamily: BODY, fontWeight: 300, fontSize: "clamp(14px, 1.6vw, 17px)", color: hover ? accent : INK, textDecoration: "none", borderBottom: `1px solid ${hover ? accent : "rgba(74,64,70,0.18)"}`, paddingBottom: 3, transition: "color 250ms ease, border-color 250ms ease" }}
+      style={{ display: "inline-flex", alignItems: "center", gap: 8, fontFamily: BODY, fontWeight: 300, fontSize: "clamp(14px, 1.6vw, 17px)", color: hover ? accent : INK, textDecoration: "none", borderBottom: `1px solid ${hover ? accent : "rgba(74,64,70,0.18)"}`, paddingBottom: 3, transition: "color 250ms ease, border-color 250ms ease" }}
     >
+      <SocialIcon name={label} size={21}/>
       {label}
     </a>
   );

@@ -1,528 +1,26 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
+import { UsersThree, Eye, ChatCircleDots, Storefront, Tag, TShirt, WashingMachine, Package, CheckCircle, WarningCircle, ArrowDown, ArrowRight, Scan, ListChecks, Megaphone, Clock, IdentificationCard, DeviceMobile, MapTrifold, Handshake, ClipboardText, ArrowUpRight, Plus, Minus, BookOpen, ArrowsClockwise } from "@phosphor-icons/react";
 import SiteFooter from "./SiteFooter";
 import { SocialIcons } from "./Socials";
-import { CaseLayout, StepLabel, ProblemCard, StatRow, KeyLearning } from "./CaseShell";
+import { CaseLayout } from "./CaseShell";
+import "./laundry.css";
 
-/**
- * Untangling the Knots, Overloaded Laundry System
- * Systems design case study, single scroll page.
- *
- * Shell is shared with every case study: warm paper, plum ink, Quicksand
- * headings, Typer reveal, dark rose footer. Only ACCENT and TINT shift per
- * project, sampled from that project's own artefacts. This one is indigo.
- *
- * Assets live in /public. Swap gigamap to the .svg when it is uploaded.
- */
-
-/* ============================ PALETTE ============================ */
-const PAPER = "#FCFCFC";   // matches Portfolio.jsx exactly
-const INK = "#3E2430";     // matches Portfolio.jsx (deep wine)
-const MUTED = "#8A6F7C";    // matches Portfolio.jsx
-
-/* per case study */
-const ACCENT = "#4C5FA8"; // washed indigo
-const TINT = "#DEE1EC"; // pale indigo hairline
-const FRAME = "#EDEFF6"; // soft indigo wash, gigamap panel
-
-const DISPLAY = "'Quicksand', system-ui, -apple-system, 'Segoe UI', sans-serif";
-const BODY = "'Nunito Sans', system-ui, -apple-system, 'Segoe UI', sans-serif";
-/* the footer is shared with the main site, so it keeps the site's own type */
-// what the shared case study frame wears on this page
-const THEME = {
-  ink: INK, muted: MUTED, accent: ACCENT, line: TINT, paper: PAPER,
-  display: "'Quicksand', system-ui, -apple-system, 'Segoe UI', sans-serif",
-  body: "'Nunito Sans', system-ui, -apple-system, 'Segoe UI', sans-serif",
-};
-
+const PAPER = "#FCFCFC", INK = "#3E2430", MUTED = "#716575", ACCENT = "#4C5FA8", TINT = "#DEE1EC";
+const DISPLAY = "'Quicksand', system-ui, sans-serif", BODY = "'Nunito Sans', system-ui, sans-serif";
+const THEME = { ink: INK, muted: MUTED, accent: ACCENT, line: TINT, paper: PAPER, display: DISPLAY, body: BODY };
 const META = [
-  ["role", "On-ground research, documentation, solution development and implementation strategy"],
-  ["team", "Six designers, with Abhineet Kumar, Purva Tekale, Riya Khattri, Shreya Shinde and Tanishka Vyas"],
+  ["role", "Field research, stakeholder conversations, ideation and systems mapping"],
+  ["team", "Gauri Sharma, Abhineet Kumar, Purva Tekale, Riya Khattri, Shreya Shinde and Tanishka Vyas"],
   ["guided by", "Avni Sethi"],
-  ["output", "Gigamap, systems analysis, working RFID prototype"],
+  ["output", "Service proposal, gigamap and RFID proof of concept"],
 ];
-
 const SECTIONS = [
-  { id: "overview", label: "overview" },
-  { id: "process", label: "the process" },
-  { id: "stakeholders", label: "stakeholders" },
-  { id: "system", label: "mapping the system" },
-  { id: "gigamap", label: "the gigamap" },
-  { id: "idea", label: "the idea" },
-  { id: "testing", label: "testing" },
-  { id: "outcome", label: "outcome" },
-  { id: "reflection", label: "reflection" },
+  { id:"overview", label:"context" }, { id:"research", label:"field research" },
+  { id:"process", label:"existing service" }, { id:"system", label:"research findings" },
+  { id:"gigamap", label:"gigamap" }, { id:"idea", label:"concept direction" },
+  { id:"redesign", label:"proposed service" }, { id:"testing", label:"prototype & feedback" },
+  { id:"outcome", label:"feasibility & next steps" }, { id:"reflection", label:"my contribution" }
 ];
-
-const SITE_DISPLAY = "'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif";
-const SITE_INK = INK;
-const SITE_PAPER = PAPER;
-
-/* ============================= ASSETS ============================ */
-const IMG = {
-  process: "/laundry-process.jpg",
-  gigamap: "/laundry-gigamap.jpg",
-  systemMap: "/laundry-systemmap.jpg",
-  solutions: "/laundry-solutions.jpg",
-  tag: "/laundry-tag.png",
-  pdf: "/untangling-the-knots.pdf",
-  overload: "/laundry-overload.jpg",
-  collection: "/laundry-collection.jpg",
-  sorting: "/laundry-sorting.jpg",
-  ironing: "/laundry-ironing.jpg",
-  racks: "/laundry-racks.jpg",
-  drying: "/laundry-drying.jpg",
-  machines: "/laundry-machines.jpg",
-  vendor1: "/laundry-vendor-1.jpg",
-  vendor2: "/laundry-vendor-2.jpg",
-  vendor3: "/laundry-vendor-3.jpg",
-  vendor4: "/laundry-vendor-4.jpg",
-};
-
-/* ============================== TYPER ============================= */
-
-const ALL_VARIATIONS = [
-  "charFill",
-  "charInverse",
-  "charAccent",
-  "charAccentInverse",
-  "charAccentFill",
-  "charBorder",
-];
-
-const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
-
-// Solve cubic-bezier y for x (Newton, then bisection). Placing each glyph's
-// delay along an eased curve makes the reveal ripple instead of march.
-function bezierEase(x, x1, y1, x2, y2, eps = 1e-6) {
-  const bx = (t) => 3 * (1 - t) ** 2 * t * x1 + 3 * (1 - t) * t ** 2 * x2 + t ** 3;
-  const by = (t) => 3 * (1 - t) ** 2 * t * y1 + 3 * (1 - t) * t ** 2 * y2 + t ** 3;
-  const bxD = (t) =>
-    3 * (1 - t) ** 2 * x1 + 6 * (1 - t) * t * (x2 - x1) + 3 * t ** 2 * (1 - x2);
-  let t = x;
-  for (let i = 0; i < 8; i++) {
-    const dx = bx(t) - x;
-    if (Math.abs(dx) < eps) return by(t);
-    const d = bxD(t);
-    if (Math.abs(d) < 1e-6) break;
-    t -= dx / d;
-  }
-  let lo = 0;
-  let hi = 1;
-  t = x;
-  for (let i = 0; i < 30; i++) {
-    const cx = bx(t);
-    if (Math.abs(cx - x) < eps) return by(t);
-    if (cx < x) lo = t;
-    else hi = t;
-    t = (lo + hi) / 2;
-  }
-  return by(t);
-}
-
-function TyperStyles() {
-  const css = `
-[data-typer]{
-  --typer-fg:${INK};
-  --typer-bg:${PAPER};
-  --typer-accent:${ACCENT};
-  --typer-accent-ink:${PAPER};
-  --typer-radius:5px;
-}
-[data-typer][data-typer-state="initial"]{opacity:0;}
-[data-typer][data-typer-state="running"]{opacity:1;}
-[data-typer] .word{white-space:pre;display:inline-block;}
-[data-typer] .word .char{
-  box-sizing:content-box;display:inline-block;
-  color:var(--typer-fg);background:transparent;
-  border:1px solid transparent;border-radius:0;
-  transition:none;
-}
-[data-typer] .word .char.charInit{color:transparent;}
-[data-typer] .word .char.charFill{
-  color:var(--typer-bg);background:var(--typer-fg);border-radius:var(--typer-radius);
-}
-[data-typer] .word .char.charInverse{
-  color:var(--typer-bg);background:var(--typer-fg);
-}
-[data-typer] .word .char.charAccent{color:var(--typer-accent);}
-[data-typer] .word .char.charAccentInverse{
-  color:var(--typer-accent-ink);background:var(--typer-accent);
-}
-[data-typer] .word .char.charAccentFill{
-  color:var(--typer-accent-ink);background:var(--typer-accent);
-  border-radius:var(--typer-radius);
-}
-[data-typer] .word .char.charBorder{
-  color:var(--typer-fg);border-color:var(--typer-accent);border-radius:var(--typer-radius);
-}
-@media (prefers-reduced-motion: reduce){
-  [data-typer]{opacity:1 !important;}
-  [data-typer] .word .char{color:var(--typer-fg) !important;background:transparent !important;border-color:transparent !important;}
-}
-`;
-  return <style>{css}</style>;
-}
-
-function Typer({ text, as = "span", once = false, delay = 0, accent, style, className }) {
-  const ref = useRef(null);
-  const timers = useRef([]);
-  const fired = useRef(false);
-  const Tag = as;
-
-  const words = String(text).split(" ");
-
-  const clearTimers = () => {
-    timers.current.forEach((t) => clearTimeout(t));
-    timers.current = [];
-  };
-
-  const run = useCallback(() => {
-    const node = ref.current;
-    if (!node) return;
-    const reduced =
-      typeof window !== "undefined" &&
-      window.matchMedia &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    const chars = Array.from(node.querySelectorAll(".char"));
-    node.setAttribute("data-typer-state", "running");
-
-    if (reduced) {
-      chars.forEach((el) => (el.className = "char"));
-      return;
-    }
-
-    const total = chars.length;
-    const spread = clamp(total * 26, 320, 900);
-    const step = 58;
-
-    chars.forEach((el, i) => {
-      const t = total > 1 ? i / (total - 1) : 0;
-      const eased = bezierEase(t, 0.16, 0.9, 0.3, 1);
-      const start = delay + eased * spread;
-
-      const hops = 2 + Math.floor(Math.random() * 2);
-      const seen = [];
-      for (let h = 0; h < hops; h++) {
-        let v = ALL_VARIATIONS[Math.floor(Math.random() * ALL_VARIATIONS.length)];
-        if (seen.includes(v)) {
-          v = ALL_VARIATIONS[(ALL_VARIATIONS.indexOf(v) + 2) % ALL_VARIATIONS.length];
-        }
-        seen.push(v);
-        timers.current.push(
-          setTimeout(() => {
-            el.className = "char " + v;
-          }, start + h * step)
-        );
-      }
-      timers.current.push(
-        setTimeout(() => {
-          el.className = "char";
-        }, start + hops * step)
-      );
-    });
-  }, [delay]);
-
-  const reset = () => {
-    const node = ref.current;
-    if (!node) return;
-    clearTimers();
-    node.setAttribute("data-typer-state", "initial");
-    node.querySelectorAll(".char").forEach((el) => (el.className = "char charInit"));
-  };
-
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return undefined;
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            if (once && fired.current) return;
-            fired.current = true;
-            run();
-          } else if (!once) {
-            reset();
-          }
-        });
-      },
-      { threshold: 0.35 }
-    );
-
-    io.observe(node);
-    return () => {
-      io.disconnect();
-      clearTimers();
-    };
-  }, [run, once]);
-
-  const vars = accent
-    ? {
-        "--typer-fg": accent.fg,
-        "--typer-bg": accent.bg,
-        "--typer-accent": accent.accent,
-        "--typer-accent-ink": accent.bg,
-      }
-    : null;
-
-  return (
-    <Tag
-      ref={ref}
-      data-typer=""
-      data-typer-state="initial"
-      className={className}
-      style={{ ...vars, ...style }}
-    >
-      {words.map((w, wi) => (
-        <span className="word" key={wi}>
-          {Array.from(w).map((c, ci) => (
-            <span className="char charInit" key={ci}>
-              {c}
-            </span>
-          ))}
-          {wi < words.length - 1 ? <span className="char charInit">{"\u00A0"}</span> : null}
-        </span>
-      ))}
-    </Tag>
-  );
-}
-
-/* ============================ PRIMITIVES ========================== */
-
-function Reveal({ children, delay = 0, style }) {
-  const ref = useRef(null);
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return undefined;
-    const io = new IntersectionObserver(
-      (e) => e.forEach((x) => x.isIntersecting && setOn(true)),
-      { threshold: 0.12 }
-    );
-    io.observe(node);
-    return () => io.disconnect();
-  }, []);
-  return (
-    <div
-      ref={ref}
-      style={{
-        opacity: on ? 1 : 0,
-        transform: on ? "translateY(0)" : "translateY(14px)",
-        transition: `opacity .7s ease ${delay}ms, transform .7s cubic-bezier(.2,.8,.2,1) ${delay}ms`,
-        ...style,
-      }}
-    >
-      {children}
-    </div>
-  );
-}
-
-/* A loose thread, drawn once. The metaphor of the map, used as a rule. */
-function ThreadRule({ flip = false }) {
-  return (
-    <div style={{ margin: "clamp(56px,8vw,104px) 0" }} aria-hidden="true">
-      <svg
-        viewBox="0 0 1200 40"
-        preserveAspectRatio="none"
-        style={{ width: "100%", height: 34, transform: flip ? "scaleX(-1)" : "none" }}
-      >
-        <path
-          d="M0 22 C 140 6, 232 34, 372 20 S 620 4, 742 24 S 980 34, 1200 14"
-          fill="none"
-          stroke={TINT}
-          strokeWidth="1.6"
-        />
-        <path
-          d="M0 22 C 140 6, 232 34, 372 20"
-          fill="none"
-          stroke={ACCENT}
-          strokeWidth="1.6"
-          opacity="0.5"
-        />
-        <circle cx="372" cy="20" r="3" fill={ACCENT} />
-      </svg>
-    </div>
-  );
-}
-
-function Eyebrow({ children }) {
-  return (
-    <div
-      style={{
-        fontFamily: BODY,
-        fontSize: 12,
-        letterSpacing: "0.16em",
-        textTransform: "uppercase",
-        color: ACCENT,
-        marginBottom: 18,
-      }}
-    >
-      {children}
-    </div>
-  );
-}
-
-function H2({ children, ...rest }) {
-  return (
-    <Typer
-      as="h2"
-      text={children}
-      style={{
-        fontFamily: DISPLAY,
-        fontWeight: 600,
-        fontSize: "clamp(28px,4.4vw,52px)",
-        lineHeight: 1.12,
-        letterSpacing: "-0.01em",
-        margin: "0 0 24px",
-        textTransform: "lowercase",
-      }}
-      {...rest}
-    />
-  );
-}
-
-function H3({ children }) {
-  return (
-    <h3
-      style={{
-        fontFamily: DISPLAY,
-        fontWeight: 600,
-        fontSize: "clamp(19px,2.1vw,25px)",
-        lineHeight: 1.2,
-        margin: "0 0 12px",
-        textTransform: "lowercase",
-      }}
-    >
-      {children}
-    </h3>
-  );
-}
-
-function P({ children, muted = false, style }) {
-  return (
-    <p
-      style={{
-        fontFamily: BODY,
-        fontSize: "clamp(15px,1.35vw,17.5px)",
-        lineHeight: 1.72,
-        color: muted ? MUTED : INK,
-        margin: "0 0 18px",
-        maxWidth: "62ch",
-        ...style,
-      }}
-    >
-      {children}
-    </p>
-  );
-}
-
-/**
- * Every section carries its own top breathing room by default, so two
- * sections that sit back to back with no thread between them never look
- * crammed. Where a ThreadRule precedes a Section the two margins collapse
- * harmlessly. Callers that must sit flush (a bleed image, a caption strip,
- * the title) pass their own paddingTop to override.
- */
-function Section({ children, id, style }) {
-  return (
-    <section
-      id={id}
-      style={{
-        maxWidth: 1180,
-        margin: "0 auto",
-        padding: "clamp(60px,8vw,108px) clamp(20px,5vw,64px) 0",
-        ...style,
-      }}
-    >
-      {children}
-    </section>
-  );
-}
-
-function Caption({ children }) {
-  return (
-    <div
-      style={{
-        fontFamily: BODY,
-        fontSize: 13.5,
-        color: MUTED,
-        marginTop: 12,
-        lineHeight: 1.6,
-        maxWidth: "62ch",
-      }}
-    >
-      {children}
-    </div>
-  );
-}
-
-function Figure({ src, alt, caption, ratio }) {
-  const [failed, setFailed] = useState(false);
-  return (
-    <figure style={{ margin: "0 0 12px" }}>
-      {failed ? (
-        <div
-          style={{
-            border: `1px dashed ${TINT}`,
-            borderRadius: 6,
-            padding: "48px 24px",
-            fontFamily: BODY,
-            fontSize: 14,
-            color: MUTED,
-            background: "#fff",
-          }}
-        >
-          missing asset: {src}
-        </div>
-      ) : (
-        <img
-          src={src}
-          alt={alt}
-          loading="lazy"
-          onError={() => setFailed(true)}
-          style={{
-            width: "100%",
-            display: "block",
-            borderRadius: 4,
-            border: `1px solid ${TINT}`,
-            background: "#fff",
-            aspectRatio: ratio || "auto",
-            objectFit: ratio ? "cover" : "fill",
-          }}
-        />
-      )}
-      {caption ? <figcaption>{<Caption>{caption}</Caption>}</figcaption> : null}
-    </figure>
-  );
-}
-
-/* Full width photograph that breaks the column. */
-function Bleed({ src, alt, caption, height = "clamp(280px,52vw,620px)" }) {
-  return (
-    <div style={{ margin: "clamp(40px,6vw,72px) 0" }}>
-      <img
-        src={src}
-        alt={alt}
-        loading="lazy"
-        style={{
-          width: "100%",
-          height,
-          objectFit: "cover",
-          display: "block",
-          background: "#fff",
-        }}
-      />
-      {caption ? (
-        <Section style={{ paddingTop: 0, marginTop: 0 }}>
-          <Caption>{caption}</Caption>
-        </Section>
-      ) : null}
-    </div>
-  );
-}
-
-/* ============================== NAV =============================== */
 
 function Nav() {
   const [shown, setShown] = useState(true);
@@ -565,7 +63,7 @@ function Nav() {
 
   const link = {
     fontFamily: BODY,
-    fontSize: phone ? 13 : 15,
+    fontSize: phone ? 12 : 15,
     color: INK,
     textDecoration: "none",
     textTransform: "lowercase",
@@ -581,8 +79,8 @@ function Nav() {
         display: "flex",
         justifyContent: "flex-end",
         alignItems: "center",
-        gap: phone ? 14 : 20,
-        padding: phone ? "16px 16px" : "22px clamp(20px,5vw,64px)",
+        gap: phone ? 8 : 20,
+        padding: phone ? "16px 12px" : "22px clamp(20px,5vw,64px)",
         background: `${PAPER}f2`,
         backdropFilter: "blur(8px)",
         transform: shown ? "translateY(0)" : "translateY(-100%)",
@@ -591,7 +89,7 @@ function Nav() {
       }}
     >
       <div style={{ marginRight: "auto", display: "flex" }}>
-        <SocialIcons color={INK} hoverColor={ACCENT} size={phone ? 15 : 17} gap={phone ? 12 : 16} />
+        <SocialIcons color={INK} hoverColor={ACCENT} size={phone ? 17 : 19} gap={phone ? 6 : 16} />
       </div>
       <a href="/" style={link}>
         gauri
@@ -612,1849 +110,237 @@ function Nav() {
   );
 }
 
-/* ============================= TITLE ============================== */
+const Icon = ({ icon: I, size = 32, ...props }) => <I size={size} weight="duotone" aria-hidden="true" {...props} />;
+
+function Section({ id, title, label, children }) {
+  return <section className="ld-section" id={id}>
+    {label && <p className="ld-kicker">{label}</p>}
+    <h2>{title}</h2>
+    {children}
+  </section>;
+}
+function Photo({ name, alt, caption, fit = "cover" }) {
+  return <figure className={'ld-photo '+(fit === "contain" ? "ld-document" : "")}>
+    <img src={'/laundry-'+name} alt={alt} loading="lazy" />
+    {caption && <figcaption>{caption}</figcaption>}
+  </figure>;
+}
+function Cards({ items, columns = 2 }) {
+  return <div className={'ld-grid ld-cols-'+columns}>
+    {items.map(([I, title, copy]) => <article className="ld-card" key={title}>
+      <Icon icon={I}/><h3>{title}</h3><p>{copy}</p>
+    </article>)}
+  </div>;
+}
+function Flow({ items, proposed = false }) {
+  return <ol className={'ld-flow '+(proposed ? "ld-flow-proposed" : "")}>
+    {items.map(([I,title,body,checkpoint]) => <li key={title} className={checkpoint ? "ld-checkpoint" : ""}>
+      <span className="ld-flow-icon"><Icon icon={I} size={29}/></span>
+      <div>{checkpoint && <span className="ld-check-label">{checkpoint}</span>}<h3>{title}</h3><p>{body}</p></div>
+    </li>)}
+  </ol>;
+}
+function MapImage({ name, alt, caption }) {
+  const [zoom,setZoom] = useState(1);
+  return <figure className="ld-map">
+    <div className="ld-map-toolbar">
+      <span>{Math.round(zoom*100)}%</span>
+      <button type="button" aria-label="Zoom out" disabled={zoom<=1} onClick={()=>setZoom(z=>Math.max(1,z-.5))}><Icon icon={Minus} size={22}/></button>
+      <button type="button" aria-label="Zoom in" disabled={zoom>=3} onClick={()=>setZoom(z=>Math.min(3,z+.5))}><Icon icon={Plus} size={22}/></button>
+      <a href={'/laundry-'+name} target="_blank" rel="noreferrer" aria-label="Open full-size map"><Icon icon={ArrowUpRight} size={22}/></a>
+    </div>
+    <div className="ld-map-viewport" tabIndex={0} aria-label="Scrollable research map"><img src={'/laundry-'+name} alt={alt} loading="lazy" style={{width:(zoom*100)+'%',maxWidth:'none'}}/></div>
+    <figcaption>{caption} Use + to zoom, scroll to explore, or open the full-size image.</figcaption>
+  </figure>;
+}
+function CountDemo() {
+  const [count,setCount] = useState(8);
+  const over = count > 8;
+  return <div className="ld-demo">
+    <div className="ld-demo-header"><div><p className="ld-kicker">Try the proposed count rule</p><h3>{count} RFID tags detected</h3></div><div className="ld-stepper">
+      <button type="button" aria-label="Remove one tag" disabled={count===0} onClick={()=>setCount(n=>n-1)}><Icon icon={Minus} size={24}/></button>
+      <button type="button" aria-label="Add one tag" disabled={count===12} onClick={()=>setCount(n=>n+1)}><Icon icon={Plus} size={24}/></button>
+    </div></div>
+    <div className="ld-tag-tiles" aria-hidden="true">{Array.from({length:12},(_,i)=><span key={i} className={(i<count?'is-on ':'')+(i>=8&&i<count?'is-extra':'')}><Icon icon={Tag} size={26}/></span>)}</div>
+    <div className="ld-status" role="status"><Icon icon={over?WarningCircle:count===0?Tag:CheckCircle} size={26}/><div><strong>{over?'Submission exceeds the limit':count===0?'Waiting for tags':'Within the 8-tag limit'}</strong><p>{over?`${count-8} extra ${count===9?'tag':'tags'}. Correct the submission before washing.`:count===0?'Add a tag to start.':'Submission can move to sorting.'}</p></div></div>
+    <small>Interactive illustration of the concept, not the original prototype interface. RFID counts tags, not garments.</small>
+  </div>;
+}
+
+const CURRENT = [
+  [Package,"Submit laundry","Students drop off their laundry bags."],
+  [Tag,"Identify and sort","Workers check handwritten room numbers and separate clothes by colour."],
+  [WashingMachine,"Wash and dry","Clothes are processed in shared batches."],
+  [TShirt,"Iron and regroup","Workers identify and group garments again."],
+  [Package,"Pack and return","Bundles are sorted by hostel, floor and room."],
+  [ClipboardText,"Collect and check","Students collect their bags and report any missing items."],
+];
+const PROPOSED = [
+  [Tag,"Attach one tag per garment","Students use their own reusable, registered RFID tags."],
+  [Scan,"Check the submission","Scan the tags and count them. More than eight tags flags a submission for correction.","Checkpoint 1 · Intake"],
+  [WashingMachine,"Sort, wash and dry","The existing laundry process continues."],
+  [Scan,"Record wash completion","Rescan registered tags after washing.","Checkpoint 2 · Post-wash"],
+  [TShirt,"Iron and regroup","Prepare the garments for return."],
+  [Scan,"Record completion","Rescan after ironing, before packaging and collection.","Checkpoint 3 · Post-ironing"],
+  [Package,"Collect laundry","Students collect their completed laundry."],
+];
 
 function Title() {
-  return (
-    <Section style={{ paddingTop: "clamp(96px,9vw,130px)" }}>
-      <Eyebrow>systems design · 2025</Eyebrow>
-
-      <Typer
-        as="h1"
-        once
-        text="untangling the knots"
-        style={{
-          fontFamily: DISPLAY,
-          fontWeight: 600,
-          fontSize: "clamp(40px,7.4vw,96px)",
-          lineHeight: 1.02,
-          letterSpacing: "-0.02em",
-          margin: "0 0 18px",
-          textTransform: "lowercase",
-        }}
-      />
-
-      <p
-        style={{
-          fontFamily: DISPLAY,
-          fontWeight: 500,
-          fontSize: "clamp(19px,2.6vw,30px)",
-          color: MUTED,
-          margin: 0,
-          textTransform: "lowercase",
-          maxWidth: "24ch",
-          lineHeight: 1.25,
-        }}
-      >
-        mapping an overloaded hostel laundry system
-      </p>
-    </Section>
-  );
+  return <header className="ld-hero">
+    <p className="ld-kicker">Systems & service design · Giga Lab · 2025</p>
+    <h1>untangling <br className="ld-title-break"/>the knots</h1>
+    <p className="ld-subtitle">Understanding overload in our college laundry system</p>
+    <p className="ld-intro">From missing clothes and inconsistent rules to the people working behind the service, we explored how a familiar system could become more transparent, consistent and accountable.</p>
+    <div className="ld-hero-note"><Icon icon={BookOpen} size={23}/> Academic team project · Research-led proposal, not a deployed service</div>
+  </header>;
 }
-
-/* ============================= INTRO ============================== */
-
-const ISSUES = [
-  "Loss and damage of garments",
-  "Delayed deliveries and unpredictable turnaround times",
-  "Manual and error prone tagging and logging",
-  "Overburdened staff from inconsistent manpower allocation",
-  "Low student awareness, accountability and compliance",
-  "No clear communication or grievance redressal route",
-  "Infrastructure that fails in bad weather",
-];
-
-function Intro() {
-  return (
-    <>
-      <Bleed
-        src={IMG.overload}
-        alt="Dozens of tied cloth laundry bags stacked across the floor of the hostel laundry."
-        caption="One day's intake, waiting on the floor."
-      />
-
-      <Section id="overview">
-        <StepLabel theme={THEME} n="01">overview</StepLabel>
-        <H2>we picked a system we were already stuck inside</H2>
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))",
-            gap: "clamp(28px,4vw,60px)",
-            alignItems: "start",
-          }}
-        >
-          <div>
-            <P>
-              The hostel laundry is the thing everyone touches every week, and the thing everyone complains about. We were six students inside it, with the same missing shirts as everyone else.
-            </P>
-          </div>
-
-          <div>
-            <div
-              style={{
-                fontFamily: BODY,
-                fontSize: 11.5,
-                letterSpacing: "0.14em",
-                textTransform: "uppercase",
-                color: MUTED,
-                marginBottom: 16,
-              }}
-            >
-              what kept breaking
-            </div>
-            <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
-              {ISSUES.map((t) => (
-                <li
-                  key={t}
-                  style={{
-                    fontFamily: BODY,
-                    fontSize: 15.5,
-                    lineHeight: 1.55,
-                    padding: "13px 0",
-                    borderBottom: `1px solid ${TINT}`,
-                    display: "flex",
-                    gap: 14,
-                  }}
-                >
-                  <span style={{ color: ACCENT, flexShrink: 0 }}>·</span>
-                  <span>{t}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-
-        <ProblemCard
-          theme={THEME}
-          style={{ marginTop: "clamp(48px,7vw,84px)" }}
-          statement="Clothes came back late, came back damaged, or did not come back at all, and nobody could see why."
-          hmwLabel="research question"
-          hmw="What makes the laundry system inefficient and overloaded, and how can process changes make it fairer and faster for students and staff?"
-        />
-      </Section>
-    </>
-  );
-}
-
-/* =========================== WALKTHROUGH ========================== */
-
-const STEPS = [
-  ["Fill the laundry bags", "student"],
-  ["Drop them off at the collection point", "student"],
-  ["Bags are stacked in one place", "staff"],
-  ["Staff sit, sort and tag the clothes by hand", "staff"],
-  ["Clothes are sorted by colour, light and dark", "staff"],
-  ["Clothes are washed", "staff"],
-  ["Clothes are dried", "staff"],
-  ["Once dry, staff sort and bag by tag", "staff"],
-  ["Each garment is ironed, stacked and tied into its bag", "staff"],
-  ["Bags are placed on racks assigned to each hostel", "staff"],
-  ["Students collect their bag from the rack", "student"],
-  ["Students check the bag for missing items", "student"],
-  ["Students sign the register confirming nothing is missing", "student"],
-];
-
-function Walkthrough() {
-  return (
-    <Section id="process">
-      <StepLabel theme={THEME} n="02">the process</StepLabel>
-      <H2>thirteen steps, eleven of them manual</H2>
-      <P>
-        We walked the process end to end and photographed every stage. A single garment changes hands more than a dozen times, and until the last step there is no record of it except a handwritten room number.
-      </P>
-
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))",
-          gap: "clamp(16px,2vw,24px)",
-          marginTop: 44,
-        }}
-      >
-        <Figure
-          src={IMG.collection}
-          alt="A student handing over filled laundry bags at the collection table."
-          ratio="4 / 3"
-        />
-        <Figure
-          src={IMG.sorting}
-          alt="Laundry staff sitting on the floor sorting and tagging clothes by hand."
-          ratio="4 / 3"
-        />
-        <Figure
-          src={IMG.ironing}
-          alt="A member of staff ironing garments at a table late in the evening."
-          ratio="4 / 3"
-        />
-        <Figure
-          src={IMG.racks}
-          alt="Two students checking a returned laundry bag against their count at the racks."
-          ratio="4 / 3"
-        />
-      </div>
-      <Caption>
-        Intake, sorting, ironing and return. Four of the thirteen steps, all of them done by hand.
-      </Caption>
-
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fill,minmax(232px,1fr))",
-          gap: "1px",
-          background: TINT,
-          border: `1px solid ${TINT}`,
-          marginTop: "clamp(40px,6vw,72px)",
-        }}
-      >
-        {STEPS.map(([label, who], i) => (
-          <div
-            key={label}
-            style={{
-              background: PAPER,
-              padding: "22px 20px 26px",
-              minHeight: 128,
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "space-between",
-            }}
-          >
-            <div
-              style={{
-                fontFamily: DISPLAY,
-                fontWeight: 600,
-                fontSize: 13,
-                color: who === "student" ? ACCENT : MUTED,
-                letterSpacing: "0.08em",
-                marginBottom: 14,
-              }}
-            >
-              {String(i + 1).padStart(2, "0")}
-            </div>
-            <div style={{ fontFamily: BODY, fontSize: 15, lineHeight: 1.5 }}>{label}</div>
-          </div>
-        ))}
-      </div>
-
-      <div
-        style={{
-          display: "flex",
-          gap: 22,
-          flexWrap: "wrap",
-          marginTop: 18,
-          fontFamily: BODY,
-          fontSize: 13,
-          color: MUTED,
-        }}
-      >
-        <span>
-          <span style={{ color: ACCENT }}>■</span> handled by students
-        </span>
-        <span>
-          <span style={{ color: MUTED }}>■</span> handled by laundry staff
-        </span>
-      </div>
-
-      <div style={{ marginTop: "clamp(40px,6vw,72px)" }}>
-        <Figure
-          src={IMG.process}
-          alt="Photographic walkthrough of the hostel laundry process, from filling the cloth bag through washing, drying, ironing and the final register entry."
-          caption="The full documented walkthrough, shot across the collection point, wash floor, drying yard, ironing table and return racks."
-        />
-      </div>
-    </Section>
-  );
-}
-
-/* =========================== STAKEHOLDERS ========================= */
-
-/**
- * Stakeholder map, rebuilt as vector so it stays sharp at any zoom and
- * picks up ACCENT automatically. Fonts are inherited from the page, which
- * is why this is inline SVG rather than an <img> pointing at a file.
- *
- * Geometry: three rows hanging off a root, plus a fourth row nested under
- * "affected stakeholders" inside the primary branch.
- */
-
-const CARD_W = 310;
-const CARD_H = 220;
-const CHIP_H = 108;
-
-const SH_ROOT = { cx: 1575, top: 40, w: 560, h: 110, label: "laundry system" };
-
-const SH_TIERS = [
-  {
-    key: "tertiary",
-    label: "tertiary stakeholders",
-    cx: 525,
-    children: [
-      {
-        cx: 175,
-        title: ["parents and guardians"],
-        role: [
-          "indirectly concerned with the",
-          "hygiene and wellbeing of students,",
-          "may shape expectations of",
-          "laundry service quality.",
-        ],
-      },
-      {
-        cx: 525,
-        title: ["resource suppliers"],
-        role: [
-          "provide essentials like detergent,",
-          "water, electricity and laundry",
-          "consumables that keep the",
-          "system running.",
-        ],
-      },
-      {
-        cx: 875,
-        title: ["maintenance"],
-        role: [
-          "responsible for repairing and",
-          "servicing laundry machines to",
-          "prevent breakdowns and ensure",
-          "smooth operation.",
-        ],
-      },
-    ],
-  },
-  {
-    key: "primary",
-    label: "primary stakeholders",
-    cx: 1575,
-    children: [
-      {
-        cx: 1225,
-        title: ["resident assistants", "and student pocs"],
-        role: ["report issues upward when", "something breaks."],
-      },
-      {
-        cx: 1575,
-        chip: true,
-        title: ["affected stakeholders"],
-        children: [
-          {
-            cx: 1225,
-            title: ["students"],
-            role: [
-              "use the laundry service, follow",
-              "the rules, live with the system's",
-              "outcomes.",
-            ],
-          },
-          {
-            cx: 1575,
-            title: ["guests and faculty"],
-            role: [
-              "occasionally use the service,",
-              "affected by its efficiency and",
-              "availability.",
-            ],
-          },
-          {
-            cx: 2275,
-            title: ["wardens"],
-            role: [
-              "oversee the system, approve",
-              "policy, keep it running",
-              "smoothly.",
-            ],
-          },
-        ],
-      },
-      {
-        cx: 1925,
-        title: ["laundry staff"],
-        role: [
-          "handle collection, logging,",
-          "washing, tagging, ironing",
-          "and delivery.",
-        ],
-      },
-    ],
-  },
-  {
-    key: "secondary",
-    label: "secondary stakeholders",
-    cx: 2625,
-    children: [
-      {
-        cx: 2275,
-        title: ["warden"],
-        role: [
-          "supervises hostel operations,",
-          "handles escalated laundry issues",
-          "and ensures policy compliance.",
-        ],
-      },
-      {
-        cx: 2625,
-        title: ["administration"],
-        role: [
-          "sets overall laundry policy,",
-          "allocates budget, oversees",
-          "vendor and staff contracts",
-          "and performance.",
-        ],
-      },
-      {
-        cx: 2975,
-        title: ["vendors"],
-        role: [
-          "supply detergent, tags and",
-          "laundry bags, and maintain the",
-          "machines and equipment.",
-        ],
-      },
-    ],
-  },
-];
-
-/* Rows */
-const ROW_TIER = 400;
-const ROW_CARD = 720;
-const ROW_SUB = 1120;
-const MID_TIER = 260;
-const MID_CARD = 610;
-const MID_SUB = 970;
-
-/**
- * Orthogonal connector with rounded corners: down from the parent, across
- * the shared rail, then down into the child. The stub above the rail is
- * drawn once by the caller so the strokes never overlap and darken.
- */
-function elbow(px, cx, railY, childTop, r = 20) {
-  const startY = railY - r;
-  if (Math.abs(cx - px) < 1) return `M ${px} ${startY} V ${childTop}`;
-  const d = cx > px ? 1 : -1;
-  return (
-    `M ${px} ${startY}` +
-    ` Q ${px} ${railY} ${px + d * r} ${railY}` +
-    ` H ${cx - d * r}` +
-    ` Q ${cx} ${railY} ${cx} ${railY + r}` +
-    ` V ${childTop}`
-  );
-}
-
-function ShCard({ node, top }) {
-  const x = node.cx - CARD_W / 2;
-  const titleLines = node.title;
-  const titleTop = top + 46;
-  return (
-    <g>
-      <rect
-        x={x}
-        y={top}
-        width={CARD_W}
-        height={CARD_H}
-        rx={10}
-        fill="#ffffff"
-        stroke={ACCENT}
-        strokeOpacity={0.4}
-        strokeWidth={1.5}
-      />
-      {titleLines.map((line, i) => (
-        <text
-          key={i}
-          x={node.cx}
-          y={titleTop + i * 30}
-          textAnchor="middle"
-          fontFamily={DISPLAY}
-          fontWeight="600"
-          fontSize="24"
-          fill={ACCENT}
-        >
-          {line}
-        </text>
-      ))}
-      {(node.role || []).map((line, i) => (
-        <text
-          key={i}
-          x={node.cx}
-          y={titleTop + titleLines.length * 30 + 26 + i * 25}
-          textAnchor="middle"
-          fontFamily={BODY}
-          fontSize="17"
-          fill={MUTED}
-        >
-          {line}
-        </text>
-      ))}
-    </g>
-  );
-}
-
-function ShChip({ cx, top, w, h, label, size = 26 }) {
-  return (
-    <g>
-      <rect x={cx - w / 2} y={top} width={w} height={h} rx={h / 2 > 26 ? 16 : 8} fill={ACCENT} />
-      <text
-        x={cx}
-        y={top + h / 2 + size / 3}
-        textAnchor="middle"
-        fontFamily={DISPLAY}
-        fontWeight="600"
-        fontSize={size}
-        fill={PAPER}
-      >
-        {label}
-      </text>
-    </g>
-  );
-}
-
-function StakeholderMap() {
-  const line = {
-    fill: "none",
-    stroke: ACCENT,
-    strokeOpacity: 0.45,
-    strokeWidth: 2,
-    markerEnd: "url(#sh-arrow)",
-  };
-  const stub = { fill: "none", stroke: ACCENT, strokeOpacity: 0.45, strokeWidth: 2 };
-
-  const affected = SH_TIERS[1].children.find((c) => c.chip);
-  const affectedBottom = ROW_CARD + CHIP_H;
-
-  return (
-    <svg
-      viewBox="0 0 3320 1400"
-      role="img"
-      aria-label="Stakeholder map of the hostel laundry system. The laundry system branches into tertiary, primary and secondary stakeholders. Tertiary holds parents and guardians, resource suppliers and maintenance. Primary holds resident assistants and student POCs, laundry staff, and an affected stakeholders group containing students, guests and faculty, and wardens. Secondary holds the warden, administration and vendors."
-      style={{ width: "100%", minWidth: 900, display: "block" }}
-    >
-      <defs>
-        <marker
-          id="sh-arrow"
-          viewBox="0 0 10 10"
-          refX="9"
-          refY="5"
-          markerWidth="7"
-          markerHeight="7"
-          orient="auto-start-reverse"
-        >
-          <path d="M 0 0 L 10 5 L 0 10 z" fill={ACCENT} fillOpacity={0.45} />
-        </marker>
-      </defs>
-
-      {/* root */}
-      <ShChip cx={SH_ROOT.cx} top={SH_ROOT.top} w={SH_ROOT.w} h={SH_ROOT.h} label={SH_ROOT.label} size={40} />
-
-      {/* root to tiers */}
-      <path d={`M ${SH_ROOT.cx} ${SH_ROOT.top + SH_ROOT.h} V ${MID_TIER - 20}`} style={stub} />
-      {SH_TIERS.map((t) => (
-        <path key={t.key} d={elbow(SH_ROOT.cx, t.cx, MID_TIER, ROW_TIER)} style={line} />
-      ))}
-
-      {SH_TIERS.map((t) => (
-        <g key={t.key}>
-          <ShChip cx={t.cx} top={ROW_TIER} w={470} h={CHIP_H} label={t.label} />
-
-          {/* tier to its children */}
-          <path d={`M ${t.cx} ${ROW_TIER + CHIP_H} V ${MID_CARD - 20}`} style={stub} />
-          {t.children.map((c) => (
-            <path key={c.cx} d={elbow(t.cx, c.cx, MID_CARD, ROW_CARD)} style={line} />
-          ))}
-
-          {t.children.map((c) =>
-            c.chip ? (
-              <ShChip key={c.cx} cx={c.cx} top={ROW_CARD} w={CARD_W} h={CHIP_H} label={c.title[0]} size={23} />
-            ) : (
-              <ShCard key={c.cx} node={c} top={ROW_CARD} />
-            )
-          )}
-        </g>
-      ))}
-
-      {/* affected stakeholders to its own children */}
-      <path d={`M ${affected.cx} ${affectedBottom} V ${MID_SUB - 20}`} style={stub} />
-      {affected.children.map((c) => (
-        <path key={c.cx} d={elbow(affected.cx, c.cx, MID_SUB, ROW_SUB)} style={line} />
-      ))}
-      {affected.children.map((c) => (
-        <ShCard key={c.cx} node={c} top={ROW_SUB} />
-      ))}
-    </svg>
-  );
-}
-
-function Stakeholders() {
-  return (
-    <Section id="stakeholders">
-      <StepLabel theme={THEME} n="03">stakeholders</StepLabel>
-      <H2>who the system touches, and who can change it</H2>
-      <P>
-        We sorted everyone by how much of the system they touch and how much of it they can change. Students and laundry staff sit closest to the failure and have the least authority over it.
-      </P>
-
-      <div
-        style={{
-          marginTop: 48,
-          marginLeft: "calc(50% - 50vw)",
-          marginRight: "calc(50% - 50vw)",
-          width: "100vw",
-          maxWidth: "100vw",
-          padding: "0 clamp(20px,5vw,64px)",
-          boxSizing: "border-box",
-          overflowX: "auto",
-          WebkitOverflowScrolling: "touch",
-          paddingBottom: 10,
-          textAlign: "center",
-        }}
-      >
-        <div style={{ maxWidth: 1600, minWidth: 760, margin: "0 auto", display: "inline-block", width: "100%" }}>
-          <StakeholderMap />
-          <div
-            style={{
-              fontFamily: BODY,
-              fontSize: 13.5,
-              color: MUTED,
-              marginTop: 12,
-              lineHeight: 1.6,
-              textAlign: "left",
-            }}
-          >
-            Stakeholder map. Drag sideways on a narrow screen. Everyone affected sits nested inside
-            the primary branch, since they experience the system rather than run it.
-          </div>
-        </div>
-      </div>
-    </Section>
-  );
-}
-
-/* ============================= CLUSTERS =========================== */
-
-const CLUSTERS = [
-  {
-    n: "01",
-    name: "student behaviour and compliance",
-    count: 9,
-    about:
-      "Students are the primary users, so their habits set the load. How many clothes go in, whether the eight item rule is known, whether it is followed, and whether anyone feels any consequence for ignoring it.",
-    vars: [
-      ["Clothes per student", "Average garments per cycle. Higher numbers overload the system when the limit is not enforced."],
-      ["Awareness of clothes limit", "Whether students know the rule exists at all. Many were unaware or unclear."],
-      ["Proxy submissions", "Submitting for friends, which breaks limits and erases accountability."],
-      ["Trust in the system", "Confidence that clothes come back on time and intact. Low trust drives workarounds."],
-    ],
-  },
-  {
-    n: "02",
-    name: "laundry process and operations",
-    count: 11,
-    about:
-      "The internal chain, from intake to return. Logging, tagging, washing, drying, ironing and delivery are tightly linked, so an error in any one link surfaces as a failure somewhere else entirely.",
-    vars: [
-      ["Tagging method", "Paper tags, safety pins, colour codes. Some fall off or get misread."],
-      ["Tagging accuracy", "Whether a tag correctly identifies its owner. A major cause of loss."],
-      ["Lost clothes rate", "Garments unaccounted for per cycle. The clearest measure of system failure."],
-      ["Clothes load per day", "Total daily volume. A mismatch with capacity is a direct cause of strain."],
-    ],
-  },
-  {
-    n: "03",
-    name: "system design and infrastructure",
-    count: 6,
-    about:
-      "The physical and structural side. How the space is built, how resources are allocated, and how the setup holds under peak load. Bad infrastructure does not just slow things down, it amplifies every other failure.",
-    vars: [
-      ["Submission system type", "Manual, token based, digital or unstructured. Sets the order of everything after it."],
-      ["Laundry room capacity", "Space for sorting, storage, washing and drying. Overcrowding creates bottlenecks."],
-      ["Schedule reliability", "Whether pickups and returns follow a fixed schedule."],
-      ["Machine maintenance rate", "How often machines are serviced. Low maintenance means frequent breakdowns."],
-    ],
-  },
-  {
-    n: "04",
-    name: "communication and feedback",
-    count: 5,
-    about:
-      "The exchange of information between students, staff and administration. Unclear rules and weak reporting routes breed confusion and mistrust, and make patterns of failure impossible to detect.",
-    vars: [
-      ["Rule clarity", "How clearly limits and timelines are communicated. Ambiguity produces accidental violations."],
-      ["Staff reporting channels", "Routes for staff to raise problems. Where these are missing, issues go unrecorded."],
-      ["Feedback loop strength", "Whether input is gathered and acted on. Strong loops signal responsiveness."],
-      ["Status update transparency", "Whether a student can find out where their clothes are."],
-    ],
-  },
-  {
-    n: "05",
-    name: "system performance metrics",
-    count: 5,
-    about:
-      "The diagnostic dashboard. Where the other clusters hold causes and behaviours, this one holds symptoms, and gives us something to measure an intervention against.",
-    vars: [
-      ["Average delivery time", "Submission to return. The core service metric."],
-      ["Delay frequency", "How often delays occur, signalling recurring bottlenecks."],
-      ["Staff satisfaction", "How staff feel about workload, support and recognition."],
-      ["Complaint rate", "Complaints raised, which reflects dissatisfaction and whether a channel exists at all."],
-    ],
-  },
-];
-
-function Clusters() {
-  const [open, setOpen] = useState("01");
-  return (
-    <Section id="system">
-      <StepLabel theme={THEME} n="04">mapping the system</StepLabel>
-      <H2>thirty six variables, five clusters</H2>
-      <P>
-        Grouping every variable into clusters made the system legible: what was behavioural, what was operational, what was structural, and what was only ever a symptom.
-      </P>
-
-      <div style={{ marginTop: 44, borderTop: `1px solid ${TINT}` }}>
-        {CLUSTERS.map((c) => {
-          const isOpen = open === c.n;
-          const rest = c.count - c.vars.length;
-          return (
-            <div key={c.n} style={{ borderBottom: `1px solid ${TINT}` }}>
-              <button
-                onClick={() => setOpen(isOpen ? null : c.n)}
-                aria-expanded={isOpen}
-                style={{
-                  width: "100%",
-                  background: "none",
-                  border: "none",
-                  padding: "26px 0",
-                  display: "flex",
-                  alignItems: "baseline",
-                  gap: "clamp(14px,3vw,32px)",
-                  cursor: "pointer",
-                  textAlign: "left",
-                  color: INK,
-                }}
-              >
-                <span
-                  style={{
-                    fontFamily: DISPLAY,
-                    fontWeight: 600,
-                    fontSize: 13,
-                    color: isOpen ? ACCENT : MUTED,
-                    letterSpacing: "0.08em",
-                    flexShrink: 0,
-                  }}
-                >
-                  {c.n}
-                </span>
-                <span
-                  style={{
-                    fontFamily: DISPLAY,
-                    fontWeight: 600,
-                    fontSize: "clamp(18px,2.4vw,27px)",
-                    flex: 1,
-                    lineHeight: 1.2,
-                  }}
-                >
-                  {c.name}
-                </span>
-                <span style={{ fontFamily: BODY, fontSize: 13, color: MUTED, flexShrink: 0 }}>
-                  {c.count}
-                </span>
-                <span
-                  aria-hidden="true"
-                  style={{
-                    color: ACCENT,
-                    fontSize: 20,
-                    lineHeight: 1,
-                    flexShrink: 0,
-                    transform: isOpen ? "rotate(45deg)" : "none",
-                    transition: "transform .35s cubic-bezier(.2,.8,.2,1)",
-                  }}
-                >
-                  +
-                </span>
-              </button>
-
-              <div
-                style={{
-                  maxHeight: isOpen ? 1400 : 0,
-                  overflow: "hidden",
-                  transition: "max-height .6s cubic-bezier(.2,.8,.2,1)",
-                }}
-              >
-                <div style={{ padding: "0 0 36px" }}>
-                  <P muted style={{ marginBottom: 28 }}>
-                    {c.about}
-                  </P>
-                  <div
-                    style={{
-                      display: "grid",
-                      gridTemplateColumns: "repeat(auto-fit,minmax(250px,1fr))",
-                      gap: "22px 32px",
-                    }}
-                  >
-                    {c.vars.map(([name, desc]) => (
-                      <div key={name}>
-                        <div
-                          style={{
-                            fontFamily: BODY,
-                            fontWeight: 700,
-                            fontSize: 14.5,
-                            marginBottom: 5,
-                          }}
-                        >
-                          {name}
-                        </div>
-                        <div
-                          style={{ fontFamily: BODY, fontSize: 14, color: MUTED, lineHeight: 1.6 }}
-                        >
-                          {desc}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  {rest > 0 ? (
-                    <div
-                      style={{
-                        fontFamily: BODY,
-                        fontSize: 13.5,
-                        color: MUTED,
-                        marginTop: 24,
-                        fontStyle: "italic",
-                      }}
-                    >
-                      and {rest} more in this cluster
-                    </div>
-                  ) : null}
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <div style={{ marginTop: "clamp(40px,6vw,72px)" }}>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))",
-            gap: "clamp(16px,2vw,24px)",
-          }}
-        >
-          <Figure
-            src={IMG.drying}
-            alt="Clothes drying on lines in an open shed, exposed to the weather."
-            ratio="4 / 3"
-          />
-          <Figure
-            src={IMG.machines}
-            alt="Industrial washing and drying machines on the laundry floor."
-            ratio="4 / 3"
-          />
-        </div>
-        <Caption>
-          Infrastructure was the cluster with the fewest variables and the most visible consequences.
-          Drying happens outdoors, so weather sits directly on the critical path.
-        </Caption>
-      </div>
-    </Section>
-  );
-}
-
-/* ============================ SYSTEM MAP ========================== */
-
-const EFFECTS = [
-  [
-    "Delays in pickup and delivery",
-    "Traced back to understaffing, weather dependent outdoor drying, unreliable schedules and a load that regularly exceeds capacity.",
-  ],
-  [
-    "Mix ups and misplaced clothes",
-    "Traced back to handwritten room number tags that fall off in the wash, manual sorting across shared piles, and rooms that change every semester.",
-  ],
-  [
-    "Poor communication between students and vendors",
-    "Traced back to the absence of any structured channel, no status visibility, and no grievance route that either side trusts.",
-  ],
-];
-
-function SystemMap() {
-  return (
-    <Section>
-      <Eyebrow>system mapping</Eyebrow>
-      <H2>drawing it before fixing it</H2>
-      <P>
-        We drew the whole system by hand, on site, marking flows, blocks and loops as we found them rather than as we assumed them.
-      </P>
-
-      <div style={{ marginTop: 44 }}>
-        <Figure
-          src={IMG.systemMap}
-          alt="Hand drawn system map of the hostel laundry process with three labelled problem zones."
-          caption="The hand drawn system map. Three effect zones surfaced from it: delays in pickup and delivery, clothes getting mixed up and misplaced, and poor communication with vendors."
-        />
-      </div>
-
-      <div style={{ marginTop: "clamp(48px,7vw,84px)" }}>
-        <H3>influence map, effects traced back to causes</H3>
-        <P style={{ marginBottom: 34 }}>
-          An influence map then traced each complaint back to the variables producing it. Most causes sat several steps away from what students were annoyed about.
-        </P>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))",
-            gap: "1px",
-            background: TINT,
-            border: `1px solid ${TINT}`,
-          }}
-        >
-          {EFFECTS.map(([title, body], i) => (
-            <div key={title} style={{ background: "#fff", padding: "28px 24px 32px" }}>
-              <div
-                style={{
-                  fontFamily: DISPLAY,
-                  fontWeight: 600,
-                  fontSize: 12.5,
-                  color: ACCENT,
-                  letterSpacing: "0.1em",
-                  marginBottom: 14,
-                }}
-              >
-                effect {String(i + 1).padStart(2, "0")}
-              </div>
-              <div
-                style={{
-                  fontFamily: DISPLAY,
-                  fontWeight: 600,
-                  fontSize: 19,
-                  lineHeight: 1.28,
-                  marginBottom: 12,
-                }}
-              >
-                {title}
-              </div>
-              <div style={{ fontFamily: BODY, fontSize: 14.5, color: MUTED, lineHeight: 1.65 }}>
-                {body}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </Section>
-  );
-}
-
-/* ===================== SITES AND LEVERAGE POINTS =================== */
-
-const SITES = [
-  "The manual logbook used to track clothes",
-  "The absence of structured student to vendor communication",
-  "The manual tagging system based on room numbers",
-  "The lack of reminders for uncollected garments",
-  "The eight clothes submission rule and its enforcement",
-];
-
-const LEVERAGE = [
-  ["Enforce the eight clothes limit through auto return", "Makes the rule self enforcing instead of relying on staff to police it."],
-  ["Financial accountability for vendors via a penalty clause", "Puts consequence where the contract already sits."],
-  ["A manual complaint logging system", "Creates the first written record of failure the system has ever had."],
-  ["Indoor drying infrastructure", "Removes weather from the critical path."],
-  ["Increase laundry staff allocation", "Closes the gap between daily load and daily capacity."],
-];
-
-function SitesAndLeverage() {
-  return (
-    <Section>
-      <Eyebrow>where to push</Eyebrow>
-      <H2>five sites, five leverage points</H2>
-      <P>
-        Sites of intervention are where the system visibly fails. Leverage points are where a small push changes a lot: the logbook is where the pain shows, the rule enforcement is where the pressure releases.
-      </P>
-
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))",
-          gap: "clamp(32px,5vw,64px)",
-          marginTop: 48,
-        }}
-      >
-        <div>
-          <div
-            style={{
-              fontFamily: BODY,
-              fontSize: 11.5,
-              letterSpacing: "0.14em",
-              textTransform: "uppercase",
-              color: MUTED,
-              marginBottom: 20,
-            }}
-          >
-            sites of intervention
-          </div>
-          {SITES.map((s, i) => (
-            <div
-              key={s}
-              style={{
-                display: "flex",
-                gap: 16,
-                padding: "16px 0",
-                borderBottom: `1px solid ${TINT}`,
-                fontFamily: BODY,
-                fontSize: 15.5,
-                lineHeight: 1.55,
-              }}
-            >
-              <span style={{ color: MUTED, fontSize: 12.5, paddingTop: 3, flexShrink: 0 }}>
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <span>{s}</span>
-            </div>
-          ))}
-        </div>
-
-        <div>
-          <div
-            style={{
-              fontFamily: BODY,
-              fontSize: 11.5,
-              letterSpacing: "0.14em",
-              textTransform: "uppercase",
-              color: ACCENT,
-              marginBottom: 20,
-            }}
-          >
-            leverage points
-          </div>
-          {LEVERAGE.map(([title, why]) => (
-            <div key={title} style={{ padding: "16px 0", borderBottom: `1px solid ${TINT}` }}>
-              <div style={{ fontFamily: BODY, fontWeight: 700, fontSize: 15.5, lineHeight: 1.45 }}>
-                {title}
-              </div>
-              <div
-                style={{ fontFamily: BODY, fontSize: 14, color: MUTED, lineHeight: 1.6, marginTop: 4 }}
-              >
-                {why}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </Section>
-  );
-}
-
-/* ============================= GIGAMAP ============================ */
-
-function Gigamap() {
-  const wrap = useRef(null);
-  const [zoom, setZoom] = useState(1);
-  const drag = useRef({ active: false, x: 0, left: 0 });
-
-  const onDown = (e) => {
-    const node = wrap.current;
-    if (!node) return;
-    const point = e.touches ? e.touches[0].clientX : e.clientX;
-    drag.current = { active: true, x: point, left: node.scrollLeft };
-  };
-  const onMove = (e) => {
-    const node = wrap.current;
-    if (!node || !drag.current.active) return;
-    const point = e.touches ? e.touches[0].clientX : e.clientX;
-    node.scrollLeft = drag.current.left - (point - drag.current.x);
-  };
-  const onUp = () => {
-    drag.current.active = false;
-  };
-
-  // Round icon buttons that float over the map. Filled accent so they read
-  // as controls at a glance rather than getting lost against the diagram.
-  const iconBtn = {
-    width: 44,
-    height: 44,
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    fontFamily: DISPLAY,
-    fontWeight: 600,
-    fontSize: 22,
-    lineHeight: 1,
-    background: ACCENT,
-    color: "#fff",
-    border: "none",
-    borderRadius: 10,
-    cursor: "pointer",
-    boxShadow: "0 4px 14px rgba(76,95,168,0.32)",
-    transition: "transform 160ms ease, background 200ms ease",
-  };
-
-  return (
-    <>
-      <Section id="gigamap">
-        <StepLabel theme={THEME} n="05">the gigamap</StepLabel>
-        <H2>untangling the knots</H2>
-        <P>
-          The whole project in one frame, so you can trace a complaint at the surface down to the variable producing it. We drew it as a tree threaded with lines, because that is how the system felt from inside: pull one thread and three others tighten.
-        </P>
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit,minmax(210px,1fr))",
-            gap: "1px",
-            background: TINT,
-            border: `1px solid ${TINT}`,
-            margin: "40px 0 0",
-          }}
-        >
-          {[
-            ["roots", "Core variables causing the inefficiencies and delays."],
-            ["trunk", "The central flow linking causes to the variables they influence."],
-            ["branches", "Variables that are not root causes but still shape the problem."],
-          ].map(([k, v]) => (
-            <div key={k} style={{ background: PAPER, padding: "24px 22px 28px" }}>
-              <H3>{k}</H3>
-              <div style={{ fontFamily: BODY, fontSize: 14.5, color: MUTED, lineHeight: 1.6 }}>
-                {v}
-              </div>
-            </div>
-          ))}
-        </div>
-      </Section>
-
-      {/* Full-bleed framed map with the controls floating over the top right */}
-      <div
-        style={{
-          marginTop: 34,
-          background: FRAME,
-          borderTop: `1px solid ${TINT}`,
-          borderBottom: `1px solid ${TINT}`,
-          padding: "clamp(14px,2vw,28px) 0",
-        }}
-      >
-        <div style={{ position: "relative", maxWidth: 1400, margin: "0 auto", padding: "0 clamp(14px,2vw,28px)" }}>
-          <div
-            ref={wrap}
-            onMouseDown={onDown}
-            onMouseMove={onMove}
-            onMouseUp={onUp}
-            onMouseLeave={onUp}
-            onTouchStart={onDown}
-            onTouchMove={onMove}
-            onTouchEnd={onUp}
-            style={{
-              overflowX: "auto",
-              overflowY: "hidden",
-              cursor: "grab",
-              background: "#FDF9F0",
-              border: `1px solid ${TINT}`,
-              borderRadius: 8,
-              WebkitOverflowScrolling: "touch",
-            }}
-          >
-            <img
-              src={IMG.gigamap}
-              alt="Untangling the Knots, the gigamap of the hostel laundry system, showing stakeholders on the left, the central overloaded laundry system tree, and leverage points on the right."
-              draggable="false"
-              style={{
-                display: "block",
-                height: `clamp(300px, ${44 * zoom}vw, ${640 * zoom}px)`,
-                width: "auto",
-                maxWidth: "none",
-                transition: "height .45s cubic-bezier(.2,.8,.2,1)",
-                userSelect: "none",
-              }}
-            />
-          </div>
-
-          {/* floating controls */}
-          <div
-            style={{
-              position: "absolute",
-              top: "clamp(20px,3vw,40px)",
-              right: "clamp(24px,3vw,44px)",
-              display: "flex",
-              flexDirection: "column",
-              gap: 8,
-              zIndex: 3,
-            }}
-          >
-            <button
-              style={iconBtn}
-              aria-label="zoom in"
-              onClick={() => setZoom((z) => clamp(z + 0.5, 1, 4))}
-              onMouseDown={(e) => (e.currentTarget.style.transform = "scale(0.92)")}
-              onMouseUp={(e) => (e.currentTarget.style.transform = "scale(1)")}
-              onMouseLeave={(e) => (e.currentTarget.style.transform = "scale(1)")}
-            >
-              +
-            </button>
-            <button
-              style={iconBtn}
-              aria-label="zoom out"
-              onClick={() => setZoom((z) => clamp(z - 0.5, 1, 4))}
-              onMouseDown={(e) => (e.currentTarget.style.transform = "scale(0.92)")}
-              onMouseUp={(e) => (e.currentTarget.style.transform = "scale(1)")}
-              onMouseLeave={(e) => (e.currentTarget.style.transform = "scale(1)")}
-            >
-              {"\u2212"}
-            </button>
-          </div>
-
-          {/* hint + full size, sitting under the map on the frame */}
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: 12,
-              marginTop: 14,
-            }}
-          >
-            <span style={{ fontFamily: BODY, fontSize: 13, color: MUTED }}>
-              drag to move across the map, or zoom with the buttons
-            </span>
-            <a
-              href={IMG.gigamap}
-              target="_blank"
-              rel="noreferrer"
-              style={{
-                fontFamily: BODY,
-                fontSize: 13.5,
-                color: ACCENT,
-                textDecoration: "none",
-                borderBottom: `1px solid ${ACCENT}66`,
-                paddingBottom: 2,
-              }}
-            >
-              open full size
-            </a>
-          </div>
-        </div>
-      </div>
-
-      <Section style={{ paddingTop: 22, marginTop: 0 }}>
-        <Caption>
-          Untangling the Knots. Stakeholders branch out on the left, the overloaded laundry system
-          runs through the centre as roots, trunk and branches, and the leverage points sit on the
-          right as the points where the system can actually be moved.
-        </Caption>
-      </Section>
-    </>
-  );
-}
-
-/* ============================ IDEA POOL =========================== */
-
-const IDEAS = [
-  ["Full pile returned if over limit", "The system returns everything if more than eight items are submitted. A hard deterrent."],
-  ["Student led manual logging", "Students record their own count, introducing a check and balance at intake."],
-  ["Manual complaint logbook", "A physical register reviewed by the warden. The first formal grievance route."],
-  ["Segregated laundry bags", "Two bags, white and coloured, to cut damage during collective washing."],
-  ["RFID tags with WhatsApp updates", "Real time tracking paired with the channel students already use."],
-  ["Visual prompts in common areas", "Reminders in high footfall spots to close the gap between intent and action."],
-];
-
-function IdeaPool() {
-  return (
-    <Section id="idea">
-      <StepLabel theme={THEME} n="06">the idea</StepLabel>
-      <H2>twenty ideas against five sites</H2>
-      <P>
-        We ideated against the sites of intervention, not the complaints, which kept the ideas structural instead of cosmetic.
-      </P>
-
-      <div style={{ marginTop: 44 }}>
-        <Figure
-          src={IMG.solutions}
-          alt="Hand drawn possible solutions map, twenty numbered interventions branching from a central node into five sites of intervention."
-          caption="The full idea pool, drawn against the five sites of intervention. Six of the twenty are below."
-        />
-      </div>
-
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit,minmax(248px,1fr))",
-          gap: "1px",
-          background: TINT,
-          border: `1px solid ${TINT}`,
-          marginTop: "clamp(40px,6vw,72px)",
-        }}
-      >
-        {IDEAS.map(([title, desc]) => (
-          <div key={title} style={{ background: PAPER, padding: "22px 20px 26px" }}>
-            <div
-              style={{ fontFamily: BODY, fontWeight: 700, fontSize: 15, lineHeight: 1.4, marginBottom: 7 }}
-            >
-              {title}
-            </div>
-            <div style={{ fontFamily: BODY, fontSize: 14, color: MUTED, lineHeight: 1.6 }}>
-              {desc}
-            </div>
-          </div>
-        ))}
-      </div>
-    </Section>
-  );
-}
-
-/* ============================ SHORTLIST =========================== */
-
-function Shortlist() {
-  const cards = [
-    [
-      "RFID enabled cloth tagging",
-      "Waterproof, heat resistant tags scanned at submission and at return, creating a traceable loop that closes the gap where clothes currently disappear. The system enforces a hard limit of eight items per wash and flags a discrepancy the moment it happens, so the rule stops depending on anyone remembering it.",
-    ],
-    [
-      "Visual cues and reminders for compliance",
-      "Rule posters, illustrated instructions and calendar boards placed in hostels, laundry rooms and common areas. The unglamorous half of the pair, and the reason the first half works. Tracking a violation is useless if nobody knew the rule existed.",
-    ],
-  ];
-
-  return (
-    <Section>
-      <Eyebrow>shortlisting</Eyebrow>
-      <H2>two, chosen to work together</H2>
-      <P>
-        Two survived, deliberately as a pair. One makes the system legible, the other makes the rules legible.
-      </P>
-
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))",
-          gap: "clamp(24px,3vw,40px)",
-          marginTop: 48,
-        }}
-      >
-        {cards.map(([title, body], i) => (
-          <Reveal key={title} delay={i * 90}>
-            <div
-              style={{
-                background: "#fff",
-                border: `1px solid ${TINT}`,
-                borderTop: `3px solid ${ACCENT}`,
-                borderRadius: 0,
-                padding: "clamp(26px,3vw,38px)",
-                height: "100%",
-              }}
-            >
-              <div
-                style={{
-                  fontFamily: DISPLAY,
-                  fontWeight: 600,
-                  fontSize: 12.5,
-                  color: ACCENT,
-                  letterSpacing: "0.1em",
-                  marginBottom: 14,
-                }}
-              >
-                {String(i + 1).padStart(2, "0")}
-              </div>
-              <H3>{title}</H3>
-              <div style={{ fontFamily: BODY, fontSize: 15.5, lineHeight: 1.7, color: MUTED }}>
-                {body}
-              </div>
-            </div>
-          </Reveal>
-        ))}
-      </div>
-    </Section>
-  );
-}
-
-/* ============================ PROTOTYPE =========================== */
-
-const PROTO_FUNCTIONS = [
-  "Scan RFID tags attached to clothing items",
-  "Log each garment submitted and returned",
-  "Time stamp every transaction",
-  "Enforce an eight clothes per load limit",
-  "Flag mismatches and repeated scans",
-  "Simulate real time logging against a student ID",
-];
-
-const FEEDBACK = [
-  ["Ease of use", "Simpler, more intuitive and faster than the handwritten method."],
-  ["Time saving", "No more writing room numbers and lists into logbooks, cutting intake time per student."],
-  ["Error reduction", "Linking tags to student IDs automatically prevents mismatches."],
-  ["Lost clothes prevention", "A tag per garment means traceability from submission to delivery."],
-  ["Tag durability", "A removable, reusable tag was preferred for maintenance."],
-  ["Vendor interest", "The contractor said he would invest if the hostel formally implemented it."],
-  ["Scalability", "The model extends to other hostels with similar service structures."],
-];
-
-function Prototype() {
-  return (
-    <Section id="testing">
-      <StepLabel theme={THEME} n="07">testing</StepLabel>
-      <H2>we took it back to the man who does the washing</H2>
-      <P>
-        Abhineet built the rig, an RFID scanner on an ESP32 writing to a live Firebase interface. My job was everything around it: getting us onto the laundry floor, running the session with the laundry manager, and documenting it.
-      </P>
-      <P>
-        A working scanner proves the technology, not the intervention. Only the person who logs hundreds of garments a week could tell us if it beat his pen.
-      </P>
-
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit,minmax(230px,1fr))",
-          gap: "1px",
-          background: TINT,
-          border: `1px solid ${TINT}`,
-          margin: "44px 0 clamp(40px,6vw,72px)",
-        }}
-      >
-        {PROTO_FUNCTIONS.map((f, i) => (
-          <div key={f} style={{ background: PAPER, padding: "22px 20px 26px" }}>
-            <div
-              style={{
-                fontFamily: DISPLAY,
-                fontWeight: 600,
-                fontSize: 12.5,
-                color: ACCENT,
-                letterSpacing: "0.08em",
-                marginBottom: 12,
-              }}
-            >
-              {String(i + 1).padStart(2, "0")}
-            </div>
-            <div style={{ fontFamily: BODY, fontSize: 15, lineHeight: 1.55 }}>{f}</div>
-          </div>
-        ))}
-      </div>
-
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))",
-          gap: "clamp(16px,2vw,24px)",
-        }}
-      >
-        <Figure
-          src={IMG.vendor1}
-          alt="The team setting up the Arduino and RFID scanner on a laptop at the laundry site."
-          ratio="4 / 3"
-        />
-        <Figure
-          src={IMG.vendor4}
-          alt="A hand reaching towards the RFID module wired to a laptop during the trial."
-          ratio="4 / 3"
-        />
-        <Figure
-          src={IMG.vendor3}
-          alt="The laundry manager trying the RFID scan himself while the team watches."
-          ratio="4 / 3"
-        />
-        <Figure
-          src={IMG.vendor2}
-          alt="Discussion with the main laundry vendor about feasibility and interest in implementing the system."
-          ratio="4 / 3"
-        />
-      </div>
-      <Caption>
-        Setup, first scan, the laundry manager running it himself, and the conversation about whether
-        he would actually put money into it.
-      </Caption>
-
-      <div style={{ marginTop: "clamp(48px,7vw,84px)" }}>
-        <H3>what the vendor said</H3>
-        <P style={{ marginBottom: 32 }}>
-          We walked him through scanning, tagging and logging on the live interface, then handed it
-          over and let him use it himself. He was positive, and more specific than we expected.
-        </P>
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))",
-            gap: "24px 36px",
-          }}
-        >
-          {FEEDBACK.map(([title, body]) => (
-            <div key={title} style={{ borderTop: `1px solid ${TINT}`, paddingTop: 16 }}>
-              <div style={{ fontFamily: BODY, fontWeight: 700, fontSize: 15, marginBottom: 5 }}>
-                {title}
-              </div>
-              <div style={{ fontFamily: BODY, fontSize: 14.5, color: MUTED, lineHeight: 1.6 }}>
-                {body}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </Section>
-  );
-}
-
-/* =========================== TAG DESIGN =========================== */
-
-const SPECS = [
-  ["quantity", "16 reusable tags per student, 8 per laundry bag"],
-  ["material", "Waterproof, heat resistant silicone with an embedded chip"],
-  ["attachment", "Snap press closure, similar to a badge clip"],
-  ["fixing", "No loops, stitching or permanent fixtures"],
-  ["cost", "Around ₹15 to ₹30 per tag, ₹200 to ₹300 per student per semester"],
-];
-
-function TagDesign() {
-  return (
-    <Section>
-      <Eyebrow>artefact</Eyebrow>
-      <H2>the tag had to survive a boiler and an iron</H2>
-
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit,minmax(290px,1fr))",
-          gap: "clamp(32px,5vw,64px)",
-          alignItems: "start",
-          marginTop: 40,
-        }}
-      >
-        <div>
-          <P>
-            It gets washed hot, ironed and handled at speed, so the tag is a flexible silicone strip with a chip inside and a snap that closes a loop around the fabric.
-          </P>
-          <P muted>
-            No sewing, no pinning, no hole in anyone's shirt. On before the bag goes down, off
-            before the iron comes out, back on next week.
-          </P>
-
-          <div style={{ marginTop: 32 }}>
-            {SPECS.map(([k, v]) => (
-              <div
-                key={k}
-                style={{
-                  display: "flex",
-                  gap: 20,
-                  padding: "13px 0",
-                  borderBottom: `1px solid ${TINT}`,
-                  fontFamily: BODY,
-                  fontSize: 15,
-                  lineHeight: 1.55,
-                }}
-              >
-                <span
-                  style={{
-                    color: MUTED,
-                    fontSize: 11.5,
-                    letterSpacing: "0.12em",
-                    textTransform: "uppercase",
-                    minWidth: 92,
-                    paddingTop: 4,
-                    flexShrink: 0,
-                  }}
-                >
-                  {k}
-                </span>
-                <span>{v}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <Figure
-          src={IMG.tag}
-          alt="Reusable RFID tag design, a flexible silicone strip with an embedded chip closed by a snap button."
-          caption="Reusable RFID tag. Flexible silicone strip, embedded chip, snap press closure."
-        />
-      </div>
-    </Section>
-  );
-}
-
-/* =========================== CONCERNS ============================= */
-
-const CONCERNS = [
-  [
-    "What does it cost?",
-    "Roughly ₹15 to ₹30 per tag, so ₹200 to ₹300 per student per semester. Tags are reusable and only need replacing if lost, so the cost sits in the first semester rather than repeating.",
-  ],
-  [
-    "Why not use stickers, or store bought tags?",
-    "Stickers peel in the wash, melt under the iron and damage fabric. Retail RFID tags are not waterproof or heat resistant. Silicone was chosen specifically because the tag has to survive both the boiler and the iron.",
-  ],
-  [
-    "Can one tag cover multiple clothes?",
-    "Each tag maps to one item. If a student bundles items under a single tag, they take on the risk for that bundle. That keeps the count honest without the system having to police it.",
-  ],
-];
-
-function Concerns() {
-  const [open, setOpen] = useState(null);
-  return (
-    <Section>
-      <Eyebrow>peer review</Eyebrow>
-      <H2>what the room pushed back on</H2>
-      <P>
-        Presenting to students, residents and faculty drew the sharpest questions of the project, about cost, durability and whether the rule could be gamed.
-      </P>
-
-      <div style={{ marginTop: 40, borderTop: `1px solid ${TINT}` }}>
-        {CONCERNS.map(([q, a], i) => {
-          const isOpen = open === i;
-          return (
-            <div key={q} style={{ borderBottom: `1px solid ${TINT}` }}>
-              <button
-                onClick={() => setOpen(isOpen ? null : i)}
-                aria-expanded={isOpen}
-                style={{
-                  width: "100%",
-                  background: "none",
-                  border: "none",
-                  padding: "22px 0",
-                  display: "flex",
-                  alignItems: "baseline",
-                  gap: 20,
-                  cursor: "pointer",
-                  textAlign: "left",
-                  color: INK,
-                  fontFamily: BODY,
-                  fontSize: "clamp(15.5px,1.6vw,18px)",
-                  lineHeight: 1.5,
-                }}
-              >
-                <span style={{ flex: 1 }}>{q}</span>
-                <span
-                  aria-hidden="true"
-                  style={{
-                    color: ACCENT,
-                    fontSize: 19,
-                    lineHeight: 1,
-                    flexShrink: 0,
-                    transform: isOpen ? "rotate(45deg)" : "none",
-                    transition: "transform .35s cubic-bezier(.2,.8,.2,1)",
-                  }}
-                >
-                  +
-                </span>
-              </button>
-              <div
-                style={{
-                  maxHeight: isOpen ? 400 : 0,
-                  overflow: "hidden",
-                  transition: "max-height .5s cubic-bezier(.2,.8,.2,1)",
-                }}
-              >
-                <div
-                  style={{
-                    fontFamily: BODY,
-                    fontSize: 15.5,
-                    color: MUTED,
-                    lineHeight: 1.7,
-                    maxWidth: "62ch",
-                    padding: "0 0 26px",
-                  }}
-                >
-                  {a}
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </Section>
-  );
-}
-
-/* =========================== REFLECTION =========================== */
-
-function Outcome() {
-  return (
-    <Section id="outcome">
-      <StepLabel theme={THEME} n="08">outcome</StepLabel>
-      <H2>the vendor said he would invest</H2>
-      <P>
-        The laundry contractor said he would put money into the system if the hostel formally
-        adopted it, and the model carries over to other hostels with the same service setup.
-      </P>
-      <StatRow
-        theme={THEME}
-        style={{ marginTop: "clamp(28px,4vw,44px)" }}
-        stats={[
-          ["11 / 13", "steps in the process done by hand"],
-          ["36", "variables mapped across five clusters"],
-          ["20 → 2", "ideas shortlisted into a working pair"],
-          ["₹200–300", "per student, per semester for reusable tags"],
-        ]}
-      />
-    </Section>
-  );
-}
-
-function Reflection() {
-  return (
-    <Section id="reflection">
-      <StepLabel theme={THEME} n="09">reflection</StepLabel>
-      <KeyLearning theme={THEME} quote="The complaint is never the problem.">
-        Systems mapping gave me the discipline to keep going past the first plausible cause. And
-        the most useful hour of the project was watching a laundry contractor hold our scanner and
-        tell us what was wrong with the tag.
-      </KeyLearning>
-    </Section>
-  );
-}
-
-/* ============================ FULL DECK =========================== */
-
-function FullDeck() {
-  const [hover, setHover] = useState(false);
-  return (
-    <Section>
-      <div
-        style={{
-          background: "#fff",
-          border: `1px solid ${TINT}`,
-          borderLeft: `3px solid ${ACCENT}`,
-          padding: "clamp(30px,4vw,48px)",
-          display: "grid",
-          gridTemplateColumns: "minmax(0,1fr) auto",
-          gap: "clamp(24px,4vw,56px)",
-          alignItems: "center",
-        }}
-      >
-        <div>
-          <Eyebrow>the full thing</Eyebrow>
-          <H3>read the whole document</H3>
-          <P muted style={{ margin: 0, fontSize: 15.5 }}>
-            Everything on this page, plus the parts that did not survive the edit: all
-            thirty six variables written out, the complete idea pool, the stakeholder map
-            and the full peer review. Forty seven pages, as submitted.
-          </P>
-        </div>
-
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "flex-end",
-            justifyContent: "center",
-            textAlign: "right",
-          }}
-        >
-          <a
-            href={IMG.pdf}
-            target="_blank"
-            rel="noreferrer"
-            onMouseEnter={() => setHover(true)}
-            onMouseLeave={() => setHover(false)}
-            style={{
-              display: "inline-block",
-              padding: "14px 30px",
-              fontFamily: BODY,
-              fontSize: 14.5,
-              letterSpacing: "0.03em",
-              textDecoration: "none",
-              color: hover ? PAPER : ACCENT,
-              background: hover ? ACCENT : "transparent",
-              border: `1px solid ${hover ? ACCENT : ACCENT + "73"}`,
-              borderRadius: 999,
-              transition: "background 260ms ease, color 260ms ease, border-color 260ms ease",
-            }}
-          >
-            download the pdf
-          </a>
-          <div
-            style={{
-              fontFamily: BODY,
-              fontSize: 13,
-              color: MUTED,
-              marginTop: 14,
-            }}
-          >
-            47 pages, 10 MB
-          </div>
-        </div>
-      </div>
-    </Section>
-  );
-}
-
-/* ============================== PAGE ============================== */
 
 export default function Laundry() {
   useEffect(() => {
-    const id = "laundry-fonts";
-    if (document.getElementById(id)) return;
-    const pre = document.createElement("link");
-    pre.rel = "preconnect";
-    pre.href = "https://fonts.gstatic.com";
-    pre.crossOrigin = "anonymous";
-    document.head.appendChild(pre);
-
-    const link = document.createElement("link");
-    link.id = id;
-    link.rel = "stylesheet";
-    link.href =
-      "https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&family=Nunito+Sans:wght@400;600;700&family=Poppins:wght@300;400;500;600&display=swap";
+    if(document.getElementById("laundry-fonts")) return;
+    const link=document.createElement("link");
+    link.id="laundry-fonts"; link.rel="stylesheet";
+    link.href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&family=Nunito+Sans:wght@400;600;700&family=Poppins:wght@300;400;500;600&display=swap";
     document.head.appendChild(link);
-  }, []);
+  },[]);
+  return <div className="laundry-case">
+    <Nav/>
+    <CaseLayout theme={THEME} name="untangling the knots" meta={META} sections={SECTIONS} header={<Title/>} top={92}>
+      <Section id="overview" title="We were already part of the system." label="Context">
+        <p>As six students who had used the hostel laundry for over a year, we knew the frustrations first-hand. Some students waited weeks for their laundry; others lost garments or entire bundles. The number of clothes accepted also seemed to vary from one submission to another.</p>
+        <Photo name="overload.jpg" alt="Stacks of laundry bags in the college laundry facility" caption="Laundry awaiting processing at the college facility."/>
+        <div className="ld-callout"><Icon icon={ChatCircleDots} size={34}/><div><h3>Our research question</h3><p>How might we make the laundry service more transparent, consistent and accountable without adding unnecessary work for the people running it?</p></div></div>
+      </Section>
 
-  return (
-    <div
-      style={{
-        background: PAPER,
-        color: INK,
-        fontFamily: BODY,
-        minHeight: "100vh",
-        overflowX: "clip",
-      }}
-    >
-      <TyperStyles />
-      <style>{`
-        html{scroll-behavior:smooth;}
-        body{margin:0;}
-        *:focus-visible{outline:2px solid ${ACCENT};outline-offset:3px;}
-        button{font:inherit;}
-        figure{margin:0;}
-      `}</style>
+      <Section id="research" title="Looking beyond our own complaints." label="Field research">
+        <p>Our own experiences were a starting point, not the whole picture. We compared experiences across the team and spoke to other students to understand which issues kept recurring. We visited the laundry at different times to see its everyday operations.</p>
+        <Cards items={[
+          [UsersThree,"First-hand experiences","We compared the problems we and other students faced: missing garments, long waits and uneven garment limits."],
+          [Eye,"On-ground observation","Repeated visits helped us see sorting, checking tags, washing, drying, ironing and packaging as an ongoing process."],
+          [ChatCircleDots,"Stakeholder conversations","We spoke to laundry workers and the supervisor about their process, workload and the changes they wanted."],
+          [Storefront,"Comparative research","We also spoke to external laundry service providers and people who used those services."],
+        ]}/>
+        <div className="ld-split ld-feature">
+          <Photo name="sorting.jpg" alt="Workers manually sorting laundry on the floor" caption="Manual sorting and checking garment tags."/>
+          <div><h3>The people behind the service</h3><p>A family working under a larger laundry provider ran the college operation. Different family members managed different stages at the same time. As demand grew, more family members joined to help manage the load.</p><p>Seeing this changed the way we viewed the problem. What felt like a simple delay to a student was often part of a much larger coordination challenge.</p></div>
+        </div>
+        <div className="ld-photo-grid">
+          <Photo name="machines.jpg" alt="Industrial laundry machines" caption="Washing and drying equipment"/>
+          <Photo name="ironing.jpg" alt="Laundry staff ironing garments" caption="Ironing and preparing garments"/>
+        </div>
+      </Section>
 
-      <Nav />
-      <CaseLayout theme={THEME} name="untangling the knots" meta={META} sections={SECTIONS} header={<Title />} top={92}>
-        <Intro />
-        <Walkthrough />
-        <ThreadRule />
-        <Stakeholders />
-        <Clusters />
-        <SystemMap />
-        <ThreadRule flip />
-        <SitesAndLeverage />
-        <Gigamap />
-        <ThreadRule />
-        <IdeaPool />
-        <Shortlist />
-        <TagDesign />
-        <ThreadRule flip />
-        <Prototype />
-        <Concerns />
-        <ThreadRule />
-        <Outcome />
-        <Reflection />
-        <FullDeck />
-      </CaseLayout>
+      <Section id="process" title="What the existing service looks like." label="Existing service">
+        <p>We recorded the stages of the service and mapped the repeated manual work required to move garments from submission to collection.</p>
+        <div className="ld-split ld-flow-layout"><Flow items={CURRENT}/><div className="ld-photo-grid ld-one">
+          <Photo name="collection.jpg" alt="Laundry submission area" caption="Intake"/>
+          <Photo name="racks.jpg" alt="Laundry organized on collection racks" caption="Return and collection"/>
+        </div></div>
+        <details className="ld-details"><summary>View our original process documentation</summary><div className="ld-details-body"><MapImage name="process.jpg" alt="Original photographed and mapped laundry steps" caption="Original process documentation assembled during the project."/></div></details>
+      </Section>
 
-      <SiteFooter
-        tint={ACCENT}
-        heading={
-          <Typer
-            as="h2"
-            text="let's connect"
-            accent={{ fg: SITE_INK, bg: SITE_PAPER, accent: ACCENT }}
-            style={{
-              display: "block",
-              fontFamily: SITE_DISPLAY,
-              fontSize: "clamp(28px, 5.8vw, 68px)",
-              fontWeight: 600,
-              lineHeight: 1.04,
-              letterSpacing: "-0.02em",
-              color: SITE_INK,
-              margin: 0,
-              textTransform: "lowercase",
-            }}
-          />
-        }
-      />
-    </div>
-  );
+      <Section id="system" title="Different complaints, connected problems." label="Research findings">
+        <p>We brought our observations and conversations together to identify patterns. The same service was creating difficulties for students and workers in different ways.</p>
+        <div className="ld-findings">
+          {[
+            ["Inconsistent garment limits","Unclear or unevenly enforced submission rules."],
+            ["Missing or mixed-up clothes","Manual identification and repeated sorting made it difficult to trace garments."],
+            ["Delayed returns and extra manpower","The amount of work and limited capacity could put pressure on daily operations."],
+            ["Little information on laundry status","Students had limited visibility into the process and no clear way to resolve discrepancies."],
+          ].map(([a,b])=><div key={a}><strong>{a}</strong><Icon icon={ArrowRight} size={22}/><span>{b}</span></div>)}
+        </div>
+        <h3 className="ld-subheading">Mapping the wider system</h3>
+        <p>Our team identified 36 variables and grouped them into five areas: student behaviour, laundry operations, infrastructure, communication and service performance. We then drew connections between the issues, rather than treating them as isolated complaints.</p>
+        <MapImage name="systemmap.jpg" alt="Original hand-drawn laundry system map showing connected problem areas" caption="Original system map from our research."/>
+        <details className="ld-details"><summary>Explore the five areas of the system</summary><div className="ld-details-body"><Cards items={[
+          [UsersThree,"Student behaviour","Submission habits, awareness of rules and accountability."],
+          [ListChecks,"Laundry operations","Tagging, logging, garment sorting and workload."],
+          [WashingMachine,"Infrastructure","Equipment, space, staffing and weather-dependent drying."],
+          [ChatCircleDots,"Communication","Rule clarity, feedback and laundry status."],
+          [Clock,"Service performance","Return times, complaints and garment loss as possible measures."],
+        ]}/></div></details>
+      </Section>
+
+      <Section id="gigamap" title="Untangling the knots." label="Gigamap">
+        <p>Our final gigamap brought together stakeholders, key variables and possible places to intervene. We used a tree metaphor: roots represented underlying issues, branches showed connected factors, and threads linked them across the system.</p>
+        <MapImage name="gigamap.jpg" alt="Original research gigamap titled Untangling the Knots" caption="The team's gigamap, documenting how the wider laundry system was connected."/>
+        <div className="ld-callout"><Icon icon={MapTrifold} size={32}/><div><h3>Where we chose to intervene</h3><p>Rather than replace the entire laundry service, we focused on garment identification, the submission limit and communication between students and workers.</p></div></div>
+      </Section>
+
+      <Section id="idea" title="Two ideas that work together." label="Concept exploration">
+        <p>We considered alternatives across the existing process, including student logging, separate bags, complaint registers and ways to enforce the garment limit. We shortlisted two complementary directions:</p>
+        <MapImage name="solutions.jpg" alt="Original hand-drawn idea map of possible laundry interventions" caption="The original pool of ideas explored by the team."/>
+        <Cards items={[
+          [Tag,"RFID-enabled garment tagging","Introduce a way to identify registered garments, count submissions and record progress at specific checkpoints."],
+          [Megaphone,"Visual reminders and instructions","Communicate the rules and show students how to attach tags correctly before they submit laundry."],
+        ]}/>
+        <div className="ld-callout"><Icon icon={Handshake} size={34}/><div><h3>Why these two?</h3><p>Tracking alone would not help if students did not know the rules. Clear instructions and a consistent digital check could support each other while fitting into the existing workflow.</p></div></div>
+      </Section>
+
+      <Section id="redesign" title="A clearer journey for every submission." label="Proposed service">
+        <p>Our proposed redesign uses reusable RFID tags linked to a student ID, with one tag attached to each garment. The existing washing process remains, but submission checks and three scanning checkpoints add a record of progress.</p>
+        <div className="ld-comparison">
+          <div><h3>Before</h3><p>Handwritten room numbers, manual checks and limited status visibility.</p></div>
+          <div><h3>Proposed</h3><p>Registered tags, a consistent count rule and checkpoint-based status records.</p></div>
+        </div>
+        <Flow items={PROPOSED} proposed/>
+        <div className="ld-callout"><Icon icon={DeviceMobile} size={33}/><div><h3>Proposed WhatsApp updates</h3><p>Recorded checkpoint updates could be shared with students through WhatsApp. This was a concept only; the integration was never developed.</p></div></div>
+        <CountDemo/>
+        <h3 className="ld-subheading">Making accountability shared</h3>
+        <Cards items={[
+          [IdentificationCard,"Students","Attach one tag per garment, follow the eight-garment limit and avoid bundling several items under a single tag."],
+          [Scan,"Laundry workers","Scan registered tags at each checkpoint, process accepted submissions and flag discrepancies when detected."],
+        ]}/>
+        <p className="ld-note">A reader counts tags, not the actual garments. If multiple garments are bundled under one tag, it cannot verify the extra items. Clear instructions establish student responsibility for correct tagging, while handling errors and tag failures still need investigation.</p>
+        <div className="ld-split ld-feature">
+          <Photo name="tag.png" alt="Original concept rendering of a detachable flexible RFID ribbon with snap closure" caption="Proposed reusable RFID ribbon; design concept, not a manufactured tag." fit="contain"/>
+          <div><h3>A tag designed for reuse</h3><p>We proposed a flexible, detachable silicone ribbon with an embedded RFID chip and snap closure, intended to avoid pinning or stitching through the garment.</p><p>It would need to withstand moisture, washing, heat and repeated handling. The mechanism and durability were not tested.</p></div>
+        </div>
+      </Section>
+
+      <Section id="testing" title="Taking the idea back to the laundry." label="Proof of concept & stakeholder feedback">
+        <p>Abhineet developed an RFID proof of concept using an ESP32 and a digital interface. It demonstrated tag scanning and the proposed count logic. I contributed to field research, collaborative ideation, and discussions with the people running the laundry.</p>
+        <div className="ld-photo-grid">
+          <Photo name="vendor-1.jpg" alt="Team demonstrating the RFID prototype at the laundry" caption="Setting up the technical demonstration"/>
+          <Photo name="vendor-4.jpg" alt="RFID hardware demonstration alongside a laptop" caption="The scanning setup"/>
+          <Photo name="vendor-3.jpg" alt="Laundry stakeholder looking at the RFID demonstration" caption="Discussing the scanning process"/>
+          <Photo name="vendor-2.jpg" alt="Team in conversation with the laundry service stakeholders" caption="Sharing the proposed service with workers"/>
+        </div>
+        <div className="ld-callout"><Icon icon={ChatCircleDots} size={34}/><div><h3>What we heard</h3><p>The workers responded positively and expressed interest in trying the idea. They also told us that they had suggested changes to the college before, but felt their proposals had not been heard.</p></div></div>
+        <p>The concept was shared and discussed, not piloted through a full laundry cycle. The positive response showed interest in the direction, not evidence of improved turnaround time or fewer lost garments.</p>
+      </Section>
+
+      <Section id="outcome" title="Could this work beyond a prototype?" label="Feasibility & next steps">
+        <p>Indicative Indian supplier listings provide a starting point for estimating component costs. The figures below are based on December 2026 market research, not the original project cost or a manufacturing quote.</p>
+        <div className="ld-cost-grid">
+          <article><Icon icon={Tag}/><strong>₹20–35</strong><span>per washable RFID tag at indicative procurement quantities</span></article>
+          <article><Icon icon={UsersThree}/><strong>₹320–560</strong><span>per student for the original proposal of 16 tags (two sets of eight)</span></article>
+          <article><Icon icon={Scan}/><strong>₹10,500+</strong><span>basic desktop UHF reader, before GST</span></article>
+        </div>
+        <p className="ld-note">Costs exclude custom ribbon fabrication, GST where applicable, shipping, installation, software, maintenance and replacements. Reader and tag compatibility and durability need to be tested.</p>
+        <details className="ld-details"><summary>Market price references</summary><div className="ld-details-body ld-sources">
+          <a href="https://rfidsoftwares.com/products/rfid-tags-labels/nxp-u8-washable-polyester-uhf-rfid-laundry-tag-70x15mm/" target="_blank" rel="noreferrer">Washable polyester RFID tags · RFID Softwares <Icon icon={ArrowUpRight} size={17}/></a>
+          <a href="https://www.encstore.com/uhf-rfid-laundry-tags-for-hospital-linen-management-enc5128" target="_blank" rel="noreferrer">Textile laundry tags · EnCstore <Icon icon={ArrowUpRight} size={17}/></a>
+          <a href="https://www.indiarfidstore.com/Silicone-Laundry-Tag" target="_blank" rel="noreferrer">Silicone laundry tags · Identium <Icon icon={ArrowUpRight} size={17}/></a>
+          <a href="https://www.indiarfidstore.com/UDR-111-DESKTOP-READER" target="_blank" rel="noreferrer">Desktop RFID reader · Identium <Icon icon={ArrowUpRight} size={17}/></a>
+        </div></details>
+        <h3 className="ld-subheading">What would need testing next?</h3>
+        <Cards columns={3} items={[
+          [ArrowsClockwise,"Tag durability","Test repeated washing, drying, closure security and safe handling around ironing."],
+          [Scan,"Scan accuracy","Check whether wet, stacked or densely packed tags can be reliably read."],
+          [ClipboardText,"Service pilot","Measure workload, missing items and turnaround times before and after a small pilot."],
+        ]}/>
+        <div className="ld-callout"><Icon icon={CheckCircle} size={32}/><div><h3>Where the project ended</h3><p>We completed the systems research, gigamap, service proposal and technical proof of concept. The ribbon, WhatsApp integration and end-to-end service remained proposals. The service was not deployed.</p></div></div>
+      </Section>
+
+      <Section id="reflection" title="The problem is rarely just what you see." label="My contribution & reflection">
+        <div className="ld-reflection">
+          <p>My main contribution was on-ground research, and I worked with the team to understand the existing service, speak with stakeholders, brainstorm ideas and develop the gigamap. Abhineet led the RFID prototype development.</p>
+          <p>This project taught me to look beyond my own experience as a user. Listening to the people working behind the service helped us recognize that a useful redesign must account for both the people using it and the people keeping it running.</p>
+        </div>
+        <a className="ld-back" href="/#work"><Icon icon={ArrowRight} size={21}/> Explore more work</a>
+      </Section>
+    </CaseLayout>
+    <SiteFooter tint={ACCENT} heading={<h2 style={{fontFamily:"'Poppins', system-ui, sans-serif",fontSize:"clamp(28px,5.8vw,68px)",fontWeight:600,lineHeight:1.04,letterSpacing:"-.02em",margin:0}}>let's connect</h2>}/>
+  </div>;
 }
